@@ -27,6 +27,7 @@ function getGeminiClient() {
 function rotateGeminiKey() {
   if (GEMINI_KEYS.length > 1) {
     currentKeyIndex = (currentKeyIndex + 1) % GEMINI_KEYS.length;
+    console.log(`Rotated API key slot to index: ${currentKeyIndex}`);
   }
 }
 
@@ -35,6 +36,7 @@ try {
   const rawAssets = fs.readFileSync(path.join(__dirname, 'assets.json'), 'utf8');
   assetsData = JSON.parse(rawAssets);
 } catch (err) {
+  console.warn("Could not load assets.json, defaulting to empty catalog.");
   assetsData = {};
 }
 
@@ -54,6 +56,15 @@ ${JSON.stringify(assetsData, null, 2)}
 At the end of every response, recommend next features starting with: "You should add next: ".
 `;
 
+app.use((req, res, next) => {
+  req.startTime = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - req.startTime;
+    console.log(`[LATENCY] ${req.method} ${req.originalUrl} - ${res.statusCode} (${duration}ms)`);
+  });
+  next();
+});
+
 app.get('/health', (req, res) => {
   res.status(200).send('OK');
 });
@@ -61,7 +72,7 @@ app.get('/health', (req, res) => {
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, model } = req.body;
-    let selectedModel = model || 'gemini-1.5-flash';
+    let selectedModel = model || 'gemini-2.5-flash';
 
     const contents = [];
     if (image) {
@@ -70,8 +81,6 @@ app.post('/api/chat', async (req, res) => {
       contents.push({ inlineData: { mimeType, data: base64Data } });
     }
     contents.push(message || 'Analyze this prompt.');
-
-    let responseText = "";
 
     async function generateWithFallback(targetModel) {
       try {
@@ -84,10 +93,10 @@ app.post('/api/chat', async (req, res) => {
         return response.text;
       } catch (primaryErr) {
         console.error(`Error with model ${targetModel}:`, primaryErr.message);
-        
-        if (primaryErr.message && primaryErr.message.includes('404') && targetModel !== 'gemini-1.5-flash') {
-          console.warn("Model not found. Falling back to gemini-1.5-flash...");
-          return generateWithFallback('gemini-1.5-flash');
+
+        if (primaryErr.message && primaryErr.message.includes('404') && targetModel !== 'gemini-2.5-flash') {
+          console.warn("Model not found. Falling back to gemini-2.5-flash...");
+          return generateWithFallback('gemini-2.5-flash');
         }
 
         rotateGeminiKey();
@@ -101,7 +110,7 @@ app.post('/api/chat', async (req, res) => {
       }
     }
 
-    responseText = await generateWithFallback(selectedModel);
+    const responseText = await generateWithFallback(selectedModel);
 
     const thoughtMatch = responseText.match(/<think>([\s\S]*?)<\/think>/i);
     let thinkingText = thoughtMatch ? thoughtMatch[1].trim() : "Analyzing system architecture and Luau syntax structures...";

@@ -130,7 +130,6 @@ app.get('/', (req, res) => {
       background-size: 24px 24px;
     }
 
-    /* AUTH MODAL SYSTEM */
     #auth-overlay {
       position: fixed;
       inset: 0;
@@ -182,7 +181,6 @@ app.get('/', (req, res) => {
       border-color: var(--accent-neon);
     }
 
-    /* HEADER WORKBENCH */
     header {
       height: 56px;
       background: var(--bg-panel);
@@ -247,7 +245,6 @@ app.get('/', (req, res) => {
 
     select:hover { border-color: var(--accent-neon); }
 
-    /* CHAT VIEWPORT */
     #chat-viewport {
       flex: 1;
       overflow-y: auto;
@@ -317,7 +314,6 @@ app.get('/', (req, res) => {
       border-color: var(--accent-neon);
     }
 
-    /* INPUT FIELD */
     .input-container {
       padding: 16px 24px;
       background: var(--bg-panel);
@@ -370,7 +366,6 @@ app.get('/', (req, res) => {
 </head>
 <body>
 
-  <!-- LOGIN SYSTEM OVERLAY -->
   <div id="auth-overlay">
     <div class="auth-box">
       <div class="auth-title">RDT-AI System Auth</div>
@@ -410,8 +405,8 @@ app.get('/', (req, res) => {
   </div>
 
   <script>
-    let activeUser = localStorage.getItem('rdt_user') || null;
-    let rdtPts = 100;
+    var activeUser = localStorage.getItem('rdt_user') || null;
+    var rdtPts = 100;
 
     function checkAuth() {
       if (activeUser) {
@@ -421,7 +416,7 @@ app.get('/', (req, res) => {
     }
 
     function authenticateUser() {
-      const handle = document.getElementById('username-field').value.trim();
+      var handle = document.getElementById('username-field').value.trim();
       if (!handle) return;
       activeUser = handle;
       localStorage.setItem('rdt_user', handle);
@@ -430,15 +425,15 @@ app.get('/', (req, res) => {
     }
 
     function initDailyPoints() {
-      const lastReset = localStorage.getItem('rdt_reset_date');
-      const today = new Date().toDateString();
+      var lastReset = localStorage.getItem('rdt_reset_date');
+      var today = new Date().toDateString();
 
       if (lastReset !== today) {
         rdtPts = 100;
         localStorage.setItem('rdt_reset_date', today);
         localStorage.setItem('rdt_pts_' + activeUser, 100);
       } else {
-        const savedPts = localStorage.getItem('rdt_pts_' + activeUser);
+        var savedPts = localStorage.getItem('rdt_pts_' + activeUser);
         rdtPts = savedPts !== null ? parseInt(savedPts) : 100;
       }
       updatePtsUI();
@@ -449,7 +444,7 @@ app.get('/', (req, res) => {
       localStorage.setItem('rdt_pts_' + activeUser, rdtPts);
     }
 
-    document.getElementById('user-input').addEventListener('keydown', (e) => {
+    document.getElementById('user-input').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') sendMessage();
     });
 
@@ -460,16 +455,16 @@ app.get('/', (req, res) => {
         return;
       }
 
-      const input = document.getElementById('user-input');
-      const text = input.value.trim();
-      const model = document.getElementById('model-select').value;
+      var input = document.getElementById('user-input');
+      var text = input.value.trim();
+      var model = document.getElementById('model-select').value;
       if (!text) return;
 
-      const viewport = document.getElementById('chat-viewport');
+      var viewport = document.getElementById('chat-viewport');
       
-      const userDiv = document.createElement('div');
+      var userDiv = document.createElement('div');
       userDiv.className = 'msg user';
-      userDiv.innerHTML = \`<strong>\${activeUser.toUpperCase()}:</strong> \${escapeHtml(text)}\`;
+      userDiv.innerHTML = '<strong>' + activeUser.toUpperCase() + ':</strong> ' + escapeHtml(text);
       viewport.appendChild(userDiv);
 
       input.value = '';
@@ -478,23 +473,23 @@ app.get('/', (req, res) => {
       rdtPts -= 1;
       updatePtsUI();
 
-      const aiDiv = document.createElement('div');
+      var aiDiv = document.createElement('div');
       aiDiv.className = 'msg ai';
-      aiDiv.innerHTML = \`<strong>RDT-AI:</strong> Compiling response pipeline...\`;
+      aiDiv.innerHTML = '<strong>RDT-AI:</strong> Compiling response pipeline...';
       viewport.appendChild(aiDiv);
       viewport.scrollTop = viewport.scrollHeight;
 
       try {
-        const res = await fetch('/api/chat', {
+        var res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: text, model: model })
         });
 
-        const data = await res.json();
-        aiDiv.innerHTML = \`<strong>RDT-AI:</strong> \${formatMarkdown(data.reply)}\`;
+        var data = await res.json();
+        aiDiv.innerHTML = '<strong>RDT-AI:</strong> ' + formatMarkdown(data.reply);
       } catch (err) {
-        aiDiv.innerHTML = \`<strong>RDT-AI:</strong> System error or key refusal.\`;
+        aiDiv.innerHTML = '<strong>RDT-AI:</strong> System error or key refusal.';
       }
       
       viewport.scrollTop = viewport.scrollHeight;
@@ -506,20 +501,20 @@ app.get('/', (req, res) => {
 
     function formatMarkdown(text) {
       return text
-        .replace(/```luau([\s\S]*?)```/g, (match, p1) => {
-          return \`<div class="code-wrapper"><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>\${escapeHtml(p1.trim())}</code></pre></div>\`;
+        .replace(/```luau([\\s\\S]*?)```/g, function(match, p1) {
+          return '<div class="code-wrapper"><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>' + escapeHtml(p1.trim()) + '</code></pre></div>';
         })
-        .replace(/```([\s\S]*?)```/g, (match, p1) => {
-          return \`<div class="code-wrapper"><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>\${escapeHtml(p1.trim())}</code></pre></div>\`;
+        .replace(/```([\\s\\S]*?)```/g, function(match, p1) {
+          return '<div class="code-wrapper"><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>' + escapeHtml(p1.trim()) + '</code></pre></div>';
         })
-        .replace(/\n/g, '<br>');
+        .replace(/\\n/g, '<br>');
     }
 
     function copyCode(btn) {
-      const code = btn.nextElementSibling.innerText;
+      var code = btn.nextElementSibling.innerText;
       navigator.clipboard.writeText(code);
       btn.innerText = 'COPIED';
-      setTimeout(() => { btn.innerText = 'COPY'; }, 2000);
+      setTimeout(function() { btn.innerText = 'COPY'; }, 2000);
     }
 
     checkAuth();

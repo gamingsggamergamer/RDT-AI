@@ -69,6 +69,24 @@ app.get('/health', (req, res) => {
   res.status(200).send('OK');
 });
 
+app.post('/api/title', async (req, res) => {
+  try {
+    const { prompt } = req.body;
+    if (!prompt) return res.json({ title: 'New System' });
+
+    const ai = getGeminiClient();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.6-flash',
+      contents: `Generate a concise 2 to 4 word chat title summarizing this user request. Return ONLY the title text without quotes, markdown, or punctuation.\n\nUser Request: ${prompt}`
+    });
+
+    const title = response.text ? response.text.trim().replace(/["']/g, '') : 'Roblox System';
+    return res.json({ title: title.substring(0, 26) });
+  } catch (err) {
+    return res.json({ title: 'Roblox System' });
+  }
+});
+
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, model } = req.body;

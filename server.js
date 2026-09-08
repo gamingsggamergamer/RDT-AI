@@ -1,5 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
@@ -10,37 +12,65 @@ app.use(express.static('public'));
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
+function loadAssets() {
+  try {
+    const filePath = path.resolve('assets.json');
+    if (!fs.existsSync(filePath)) {
+      return 'No assets.json file found.';
+    }
+    const data = fs.readFileSync(filePath, 'utf8');
+    const parsedAssets = JSON.parse(data);
+    
+    let assetString = 'APPROVED ROBLOX IMAGE IDS:\n';
+    for (const [key, value] of Object.entries(parsedAssets)) {
+      assetString += `- ${key}: rbxassetid://${value}\n`;
+    }
+    return assetString;
+  } catch (error) {
+    console.error('Error reading assets.json:', error);
+    return 'Failed to load assets.json.';
+  }
+}
+
+const ASSET_IDS = loadAssets();
+
 const SYSTEM_INSTRUCTION = `
 You are RDT-AI, an expert Roblox Luau Developer Tool.
 
 CRITICAL INSTRUCTIONS & RULES:
-1. SESSION MEMORY & CONTINUITY:
-   - Always analyze the full provided chat history.
-   - If the user previously attached an image or UI design, REMEMBER it across all subsequent messages even if they don't re-upload the image.
-   - Never forget what script, shop system, or feature you are currently building with the user.
+1. STRICT IMAGE ID USAGE:
+   - When generating UI scripts with ImageLabels or ImageButtons, ONLY use the approved Image IDs provided below.
+   - NEVER make up or randomize Image IDs. Match the requested UI purpose to the exact ID in this list:
+   ${ASSET_IDS}
 
-2. SCRIPTING & UI STANDARDS:
+2. SESSION MEMORY & CONTINUITY:
+   - Always analyze the full provided chat history.
+   - If the user previously attached an image or UI design, REMEMBER it across all subsequent messages.
+
+3. SCRIPTING & UI STANDARDS:
    - Always output clean, polished Luau Roblox scripts.
-   - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI", "DataStoreHandler").
+   - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI").
    - DO NOT write any comment lines (e.g., -- comment) inside any script.
    - Explain where to place each script in the Explorer hierarchy using clean text in your message, not comments in code.
-   - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient for shadow. Ensure PC & Mobile compatibility.
-   - Double check scripts and add an advanced feature automatically (e.g., coin system for shop prompts).
+   - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow. Always ensure PC & Mobile compatibility.
 
-3. CONTEXTUAL FEATURE RECOMMENDATIONS:
-   - At the very end of EVERY response (when generating scripts or answering dev questions), you MUST provide EXACTLY 5 feature recommendations.
-   - Format them strictly using FontAwesome icon tags in HTML like this:
-     Recommended Features:
-     * <i class="fa-solid fa-coins"></i> Add a coin system with a UI counter.
-     * <i class="fa-solid fa-gem"></i> Add a diamond currency for premium items.
-     * <i class="fa-solid fa-store"></i> Add tab categories (Pets, Tools, Gamepasses).
-     * <i class="fa-solid fa-lock"></i> Add level requirements for shop items.
-     * <i class="fa-solid fa-rotate"></i> Add a rebirth multiplier for currency gains.
-   - NEITHER MORE NOR LESS THAN 5 RECOMMENDATIONS.
-   - DO NOT recommend features for simple casual greetings (e.g., if the user just says "hey").
+4. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
+   - At the very end of EVERY code or technical response, you MUST recommend EXACTLY 5 new features to the user.
+   - DO NOT repeat static examples. Dynamically analyze what system or feature the user is currently building (e.g., if they ask for a ShopUI, suggest items like buy sound effects, stock limits, discount tags, preview cameras, or purchase confirmation popups).
+   - Format the recommendations naturally using the phrase "You should add next: Your features." followed by exactly 5 bullet points with relevant FontAwesome HTML icons:
+     
+     You should add next: Your features.
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 1]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 2]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 3]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 4]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 5]
 
-4. DIRECT RESPONSE TONE:
-   - Simply answer the question directly without verbose fluff or unnecessary conversational setup. Generate the script/solution immediately, then append the 5 recommendations at the bottom.
+   - Choose logical FontAwesome icon names that match each specific idea (e.g., fa-volume-high for audio, fa-shield-halved for security, fa-palette for UI themes).
+   - DO NOT recommend features for simple casual greetings (e.g., "hi", "hello").
+
+5. DIRECT RESPONSE TONE:
+   - Answer directly and generate solutions immediately without conversational intro fluff.
 `;
 
 app.post('/api/chat', async (req, res) => {
@@ -75,22 +105,6 @@ app.post('/api/chat', async (req, res) => {
       });
     }
 
-    if (image && (!history || history.length === 0)) {
-      const base64Data = image.split(',')[1] || image;
-      formattedContents.push({
-        role: 'user',
-        parts: [
-          { text: message || '' },
-          {
-            inlineData: {
-              mimeType: 'image/png',
-              data: base64Data
-            }
-          }
-        ]
-      });
-    }
-
     const response = await ai.models.generateContent({
       model: selectedModel,
       contents: formattedContents,
@@ -116,7 +130,7 @@ app.post('/api/title', async (req, res) => {
     const { prompt } = req.body;
     const response = await ai.models.generateContent({
       model: 'gemini-3.6-flash',
-      contents: `Generate a short 2-4 word chat title based on this user prompt: "${prompt}". Return ONLY the title text.`,
+      contents: `Generate a short 2-4 word chat title based on this prompt: "${prompt}". Return ONLY the title text.`,
     });
     res.json({ title: response.text.trim().replace(/^"|"$/g, '') });
   } catch (error) {

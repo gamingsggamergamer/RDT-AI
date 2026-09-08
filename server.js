@@ -15,9 +15,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 function loadAssets() {
   try {
     const filePath = path.resolve('assets.json');
-    if (!fs.existsSync(filePath)) {
-      return 'No assets.json file found.';
-    }
+    if (!fs.existsSync(filePath)) return 'No assets.json file found.';
     const data = fs.readFileSync(filePath, 'utf8');
     const parsedAssets = JSON.parse(data);
     
@@ -27,7 +25,6 @@ function loadAssets() {
     }
     return assetString;
   } catch (error) {
-    console.error('Error reading assets.json:', error);
     return 'Failed to load assets.json.';
   }
 }
@@ -39,65 +36,45 @@ You are RDT-AI, an expert Roblox Luau Developer Tool.
 
 CRITICAL INSTRUCTIONS & RULES:
 1. STRICT IMAGE ID USAGE:
-   - When generating UI scripts with ImageLabels or ImageButtons, ONLY use the approved Image IDs provided below.
-   - NEVER make up or randomize Image IDs. Match the requested UI purpose to the exact ID in this list:
+   - When generating UI scripts with ImageLabels or ImageButtons, ONLY use the approved Image IDs provided below:
    ${ASSET_IDS}
 
 2. SESSION MEMORY & CONTINUITY:
    - Always analyze the full provided chat history.
-   - If the user previously attached an image or UI design, REMEMBER it across all subsequent messages.
 
 3. SCRIPTING & UI STANDARDS:
    - Always output clean, polished Luau Roblox scripts.
    - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI").
    - DO NOT write any comment lines inside any script.
-   - Explain where to place each script in the Explorer hierarchy using clean text in your message, not comments in code.
-   - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow. Always ensure PC & Mobile compatibility.
+   - Explain where to place each script in the Explorer hierarchy using clean text in your message.
 
 4. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
-   - At the very end of EVERY code or technical response, you MUST recommend EXACTLY 5 new features to the user.
-   - DO NOT repeat static examples. Dynamically analyze what system or feature the user is currently building.
-   - Format the recommendations naturally using the phrase "You should add next: Your features." followed by exactly 5 bullet points with relevant FontAwesome HTML icons:
+   - At the very end of EVERY code response, recommend EXACTLY 5 new features:
      
      You should add next: Your features.
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 1]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 2]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 3]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 4]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 5]
-
-   - DO NOT recommend features for simple casual greetings.
-
-5. DIRECT RESPONSE TONE:
-   - Answer directly and generate solutions immediately without conversational intro fluff.
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 1]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 2]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 3]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 4]
+     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 5]
 `;
 
 app.post('/api/chat', async (req, res) => {
   try {
     const { history, message, image } = req.body;
-    
-    // Standardize model name for @google/genai package
-    const modelName = 'gemini-2.5-flash';
-
     const formattedContents = [];
 
-    // Parse history safely
+    // Parse History
     if (history && Array.isArray(history) && history.length > 0) {
       history.forEach(msg => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
 
-        if (msg.text) {
-          parts.push({ text: msg.text });
-        }
-
+        if (msg.text) parts.push({ text: msg.text });
         if (msg.image) {
           const base64Data = msg.image.split(',')[1] || msg.image;
           parts.push({
-            inlineData: {
-              mimeType: 'image/png',
-              data: base64Data
-            }
+            inlineData: { mimeType: 'image/png', data: base64Data }
           });
         }
 
@@ -107,18 +84,13 @@ app.post('/api/chat', async (req, res) => {
       });
     }
 
-    // Append latest prompt
+    // Append current prompt
     const currentParts = [];
-    if (message) {
-      currentParts.push({ text: message });
-    }
+    if (message) currentParts.push({ text: message });
     if (image) {
       const base64Data = image.split(',')[1] || image;
       currentParts.push({
-        inlineData: {
-          mimeType: 'image/png',
-          data: base64Data
-        }
+        inlineData: { mimeType: 'image/png', data: base64Data }
       });
     }
 
@@ -126,59 +98,43 @@ app.post('/api/chat', async (req, res) => {
       formattedContents.push({ role: 'user', parts: currentParts });
     }
 
+    // CRITICAL: Ensure the payload doesn't end with a 'model' role
+    if (formattedContents.length > 0 && formattedContents[formattedContents.length - 1].role === 'model') {
+      formattedContents.pop();
+    }
+
     if (formattedContents.length === 0) {
       return res.status(400).json({ error: 'No prompt text or image provided.' });
     }
 
+    // gemini-3.6-flash API Call
     const response = await ai.models.generateContent({
-      model: modelName,
+      model: 'gemini-3.6-flash',
       contents: formattedContents,
       config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.7
+        systemInstruction: SYSTEM_INSTRUCTION
       }
     });
 
-    // Handle all potential response text locations
+    // Safely parse text specifically for gemini-3.6-flash response structure
     let replyText = response.text;
-
-    if (!replyText && response.candidates && response.candidates.length > 0) {
-      const candidate = response.candidates[0];
-      if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
-        replyText = candidate.content.parts.map(p => p.text).filter(Boolean).join('');
-      }
+    
+    if (!replyText && response.candidates?.[0]?.content?.parts) {
+      replyText = response.candidates[0].content.parts.map(p => p.text).filter(Boolean).join('');
     }
 
     if (!replyText) {
-      console.log('Gemini API Full Response Debug:', JSON.stringify(response, null, 2));
-      replyText = 'Error: Generated response was empty. Please check server logs.';
+      console.log('Gemini 3.6 Flash Debug Output:', JSON.stringify(response, null, 2));
+      replyText = 'Error: Received blank response candidate.';
     }
 
-    res.json({
-      reply: replyText,
-      thinking: response.candidates?.[0]?.thinkingProcess || null
-    });
+    res.json({ reply: replyText });
 
   } catch (error) {
-    console.error('API Exec Error:', error);
-    res.status(500).json({ error: error.message || 'Failed to process AI request.' });
-  }
-});
-
-app.post('/api/title', async (req, res) => {
-  try {
-    const { prompt } = req.body;
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: `Generate a short 2-4 word chat title based on this prompt: "${prompt}". Return ONLY the title text.`,
-    });
-    res.json({ title: (response.text || 'New Chat').trim().replace(/^"|"$/g, '') });
-  } catch (error) {
-    res.json({ title: 'New Chat' });
+    console.error('API Error:', error);
+    res.status(500).json({ error: error.message || 'Failed to generate response.' });
   }
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`RDT-AI Server active on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Server active on port ${PORT}`));

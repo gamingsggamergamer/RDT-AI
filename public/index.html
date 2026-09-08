@@ -393,7 +393,7 @@
       fill: currentColor;
     }
 
-    /* PULSE & SPINNER ANIMATIONS */
+    /* PULSE & ANIMATIONS */
     @keyframes pulse {
       0% { opacity: 0.4; }
       50% { opacity: 1; }
@@ -451,8 +451,8 @@
         <div class="pts-badge">RDTPTS: <span id="pts-display">100</span> / 100</div>
       </div>
       <select id="model-select" class="model-selector">
-        <option value="gemini-2.5-flash">Flash Model</option>
-        <option value="gemini-2.5-pro">Pro Model</option>
+        <option value="gemini-2.5-flash">Gemini 2.5 Flash [Fast & Recommended]</option>
+        <option value="gemini-2.0-flash">Gemini 2.0 Flash [Stable]</option>
       </select>
     </header>
 
@@ -717,13 +717,13 @@
         const totalCharLength = text.length + (data.reply ? data.reply.length : 0);
         
         if (totalCharLength > 4000) {
-          calculatedCost = 4; // Max System Usage
+          calculatedCost = 4;
         } else if (totalCharLength > 2000) {
-          calculatedCost = 3; // High System Usage
+          calculatedCost = 3;
         } else if (totalCharLength > 800) {
-          calculatedCost = 2; // Medium System Usage
+          calculatedCost = 2;
         } else {
-          calculatedCost = 1; // Low System Usage
+          calculatedCost = 1;
         }
 
         rdtPts = Math.max(0, rdtPts - calculatedCost);
@@ -768,4 +768,4 @@
     checkAuth();
   </script>
 </body>
-</html>
+      </html>

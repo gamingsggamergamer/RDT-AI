@@ -50,7 +50,7 @@ CRITICAL INSTRUCTIONS & RULES:
 3. SCRIPTING & UI STANDARDS:
    - Always output clean, polished Luau Roblox scripts.
    - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI").
-   - DO NOT write any comment lines (e.g., -- comment) inside any script.
+   - DO NOT write any comment lines inside any script.
    - Explain where to place each script in the Explorer hierarchy using clean text in your message, not comments in code.
    - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow. Always ensure PC & Mobile compatibility.
 
@@ -80,7 +80,7 @@ app.post('/api/chat', async (req, res) => {
 
     const formattedContents = [];
 
-    if (history && Array.isArray(history)) {
+    if (history && Array.isArray(history) && history.length > 0) {
       history.forEach(msg => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
@@ -103,6 +103,25 @@ app.post('/api/chat', async (req, res) => {
           formattedContents.push({ role, parts });
         }
       });
+    } else {
+      const parts = [];
+      if (message) parts.push({ text: message });
+      if (image) {
+        const base64Data = image.split(',')[1] || image;
+        parts.push({
+          inlineData: {
+            mimeType: 'image/png',
+            data: base64Data
+          }
+        });
+      }
+      if (parts.length > 0) {
+        formattedContents.push({ role: 'user', parts });
+      }
+    }
+
+    if (formattedContents.length === 0) {
+      return res.status(400).json({ error: 'No content provided in message payload.' });
     }
 
     const response = await ai.models.generateContent({
@@ -114,8 +133,10 @@ app.post('/api/chat', async (req, res) => {
       }
     });
 
+    const replyText = response.text || 'No response generated.';
+
     res.json({
-      reply: response.text,
+      reply: replyText,
       thinking: response.candidates?.[0]?.thinkingProcess || null
     });
 

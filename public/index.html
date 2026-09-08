@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>RDT-AI // Roblox Developer Tool</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
 
@@ -32,7 +33,6 @@
       display: flex;
     }
 
-    /* AUTH OVERLAY */
     #auth-overlay {
       position: fixed;
       inset: 0;
@@ -69,7 +69,6 @@
     }
     .auth-input:focus { border-color: var(--accent-blue); }
 
-    /* BACKDROP FOR MOBILE SIDEBAR */
     #sidebar-overlay {
       display: none;
       position: fixed;
@@ -78,7 +77,6 @@
       z-index: 150;
     }
 
-    /* SIDEBAR */
     #sidebar {
       width: 260px;
       min-width: 260px;
@@ -117,6 +115,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
     }
     .btn-side:hover { border-color: var(--accent-blue); }
 
@@ -155,12 +154,13 @@
 
     .chat-item-del {
       color: var(--text-sub);
-      font-weight: 800;
-      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
     }
     .chat-item-del:hover { color: #ff4a4a; }
 
-    /* MAIN VIEWPORT */
     #main-content {
       flex: 1;
       display: flex;
@@ -193,9 +193,9 @@
       background: none;
       border: none;
       color: #fff;
-      font-size: 20px;
       cursor: pointer;
       padding: 4px;
+      font-size: 16px;
     }
 
     .pts-badge {
@@ -215,10 +215,8 @@
       font-weight: 700;
       padding: 4px 8px;
       outline: none;
-      max-width: 160px;
     }
 
-    /* MESSAGES */
     #chat-viewport {
       flex: 1;
       overflow-y: auto;
@@ -257,7 +255,6 @@
       color: var(--text-sub);
     }
 
-    /* RICH MARKDOWN FORMATTING */
     .msg h1, .msg h2, .msg h3 { margin: 12px 0 6px 0; color: #fff; font-weight: 800; }
     .msg h1 { font-size: 16px; }
     .msg h2 { font-size: 15px; }
@@ -265,13 +262,10 @@
     .msg p { margin-bottom: 8px; }
     .msg ul, .msg ol { margin-left: 18px; margin-bottom: 8px; }
     .msg li { margin-bottom: 4px; }
+    .msg li i { color: var(--accent-blue); margin-right: 6px; }
     .msg strong { color: #fff; font-weight: 700; }
     .msg blockquote { border-left: 3px solid var(--accent-blue); padding-left: 10px; color: var(--text-sub); margin: 8px 0; }
-    .msg table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
-    .msg th, .msg td { border: 1px solid var(--border-color); padding: 6px 8px; text-align: left; }
-    .msg th { background: var(--bg-card); color: #fff; }
 
-    /* THINKING DROPDOWN */
     .thinking-box {
       background: var(--bg-main);
       border: 1px solid var(--border-color);
@@ -285,6 +279,9 @@
       color: var(--accent-blue);
       cursor: pointer;
       user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .thinking-content {
@@ -297,7 +294,6 @@
       white-space: pre-wrap;
     }
 
-    /* CODE CONTAINER */
     .code-wrapper {
       position: relative;
       margin: 10px 0;
@@ -338,7 +334,6 @@
       cursor: pointer;
     }
 
-    /* FIXED INPUT CONTAINER FOR MOBILE */
     .input-container {
       padding: 8px 12px;
       background: var(--bg-sidebar);
@@ -375,6 +370,7 @@
       border: none;
       color: var(--text-sub);
       cursor: pointer;
+      font-size: 14px;
     }
 
     .studio-tag {
@@ -410,9 +406,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 14px;
     }
-
-    .btn-send svg { width: 16px; height: 16px; fill: currentColor; }
 
     @keyframes pulse {
       0% { opacity: 0.4; }
@@ -421,7 +416,6 @@
     }
     .pulsing { animation: pulse 1.2s infinite ease-in-out; }
 
-    /* MOBILE BREAKPOINTS */
     @media (max-width: 768px) {
       #sidebar {
         position: fixed;
@@ -456,9 +450,9 @@
       <div class="brand-desc">Roblox Developer Tool, Made for developers.</div>
     </div>
     <div class="sidebar-actions">
-      <button class="btn-side" onclick="createNewChat()">+ New</button>
-      <button class="btn-side" onclick="exportChats()">Export</button>
-      <button class="btn-side" onclick="importChats()">Import</button>
+      <button class="btn-side" onclick="createNewChat()"><i class="fa-solid fa-plus"></i> New</button>
+      <button class="btn-side" onclick="exportChats()"><i class="fa-solid fa-download"></i> Export</button>
+      <button class="btn-side" onclick="importChats()"><i class="fa-solid fa-upload"></i> Import</button>
     </div>
     <div class="chat-history-list" id="chat-list"></div>
   </div>
@@ -466,12 +460,12 @@
   <div id="main-content">
     <header>
       <div class="header-left">
-        <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+        <button class="mobile-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
         <div class="pts-badge">RDTPTS: <span id="pts-display">100</span> / 100</div>
       </div>
       <select id="model-select" class="model-selector">
         <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
+        <option value="gemini-3.1-pro-preview" disabled>Gemini 3.1 Pro (Coming Soon)</option>
       </select>
     </header>
 
@@ -479,16 +473,21 @@
 
     <div class="input-container">
       <div id="image-preview" class="image-preview-bar">
-        <span>📷 Image attached</span>
-        <button onclick="clearImage()" style="background:none; border:none; color:#ff4a4a; cursor:pointer; font-weight:800;">✕</button>
+        <i class="fa-solid fa-image"></i>
+        <span>Image attached</span>
+        <button onclick="clearImage()" style="background:none; border:none; color:#ff4a4a; cursor:pointer;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <div class="input-wrapper">
         <input type="file" id="img-input" accept="image/*" style="display:none;" onchange="handleImageSelect(event)">
-        <button class="img-upload-btn" onclick="document.getElementById('img-input').click()">📷</button>
+        <button class="img-upload-btn" onclick="document.getElementById('img-input').click()">
+          <i class="fa-solid fa-paperclip"></i>
+        </button>
         <div class="studio-tag">Roblox Studio</div>
         <input type="text" id="user-input" placeholder="Message" autocomplete="off">
         <button class="btn-send" onclick="sendMessage()" title="Send">
-          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <i class="fa-solid fa-paper-plane"></i>
         </button>
       </div>
     </div>
@@ -582,7 +581,7 @@
 
         const delBtn = document.createElement('span');
         delBtn.className = 'chat-item-del';
-        delBtn.innerText = '✕';
+        delBtn.innerHTML = `<i class="fa-solid fa-trash"></i>`;
         delBtn.onclick = (e) => {
           e.stopPropagation();
           deleteChat(id);
@@ -673,7 +672,10 @@
         if (msg.thinking) {
           contentHtml += `
             <div class="thinking-box">
-              <div class="thinking-toggle" onclick="toggleThinking(this)">🧠 Thought Process ▼</div>
+              <div class="thinking-toggle" onclick="toggleThinking(this)">
+                <i class="fa-solid fa-brain"></i>
+                <span>Thought Process</span>
+              </div>
               <div class="thinking-content">${escapeHtml(msg.thinking)}</div>
             </div>
           `;
@@ -747,7 +749,7 @@
       const viewport = document.getElementById('chat-viewport');
       const activeSession = chatSessions[currentChatId];
 
-      activeSession.messages.push({ role: 'user', text: text });
+      activeSession.messages.push({ role: 'user', text: text, image: selectedImageBase64 || undefined });
       saveChatSessions();
       renderMessages();
 
@@ -769,7 +771,12 @@
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, image: imageToSend, model: model })
+          body: JSON.stringify({ 
+            history: activeSession.messages,
+            message: text, 
+            image: imageToSend, 
+            model: model 
+          })
         });
 
         const data = await res.json();
@@ -804,7 +811,6 @@
     function formatMarkdown(text) {
       if (!text) return '';
 
-      // Preserve code blocks first
       const codeBlocks = [];
       let html = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
         const codeLang = lang.trim() || 'luau';
@@ -814,28 +820,22 @@
         return placeholder;
       });
 
-      // Headers
       html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
       html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
       html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
 
-      // Bold & Italic & Inline Code
       html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
       html = html.replace(/`([^`]+)`/g, '<code style="background:var(--bg-main); padding:2px 4px; border:1px solid var(--border-color); font-family:var(--font-mono); font-size:12px;">$1</code>');
 
-      // Blockquotes
       html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
 
-      // Unordered Lists
       html = html.replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>');
       html = html.replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>');
       html = html.replace(/<\/ul>\s*<ul>/g, '');
 
-      // Line Breaks for standard text
       html = html.replace(/\n/g, '<br>');
 
-      // Restore Code Blocks
       codeBlocks.forEach((block, index) => {
         html = html.replace(`___CODE_BLOCK_${index}___`, block);
       });

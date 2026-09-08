@@ -72,7 +72,7 @@ app.get('/health', (req, res) => {
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, model } = req.body;
-    let selectedModel = model || 'gemini-2.5-flash';
+    let selectedModel = model || 'gemini-3.6-flash';
 
     const contents = [];
     if (image) {
@@ -94,9 +94,9 @@ app.post('/api/chat', async (req, res) => {
       } catch (primaryErr) {
         console.error(`Error with model ${targetModel}:`, primaryErr.message);
 
-        if (primaryErr.message && primaryErr.message.includes('404') && targetModel !== 'gemini-2.5-flash') {
-          console.warn("Model not found. Falling back to gemini-2.5-flash...");
-          return generateWithFallback('gemini-2.5-flash');
+        if (primaryErr.message && primaryErr.message.includes('404') && targetModel !== 'gemini-3.6-flash') {
+          console.warn("Model not found. Falling back to gemini-3.6-flash...");
+          return generateWithFallback('gemini-3.6-flash');
         }
 
         rotateGeminiKey();

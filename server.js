@@ -56,7 +56,7 @@ CRITICAL INSTRUCTIONS & RULES:
 
 4. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
    - At the very end of EVERY code or technical response, you MUST recommend EXACTLY 5 new features to the user.
-   - DO NOT repeat static examples. Dynamically analyze what system or feature the user is currently building (e.g., if they ask for a ShopUI, suggest items like buy sound effects, stock limits, discount tags, preview cameras, or purchase confirmation popups).
+   - DO NOT repeat static examples. Dynamically analyze what system or feature the user is currently building.
    - Format the recommendations naturally using the phrase "You should add next: Your features." followed by exactly 5 bullet points with relevant FontAwesome HTML icons:
      
      You should add next: Your features.
@@ -66,8 +66,7 @@ CRITICAL INSTRUCTIONS & RULES:
      * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 4]
      * <i class="fa-solid fa-[ICON_NAME]"></i> [Contextual feature recommendation 5]
 
-   - Choose logical FontAwesome icon names that match each specific idea (e.g., fa-volume-high for audio, fa-shield-halved for security, fa-palette for UI themes).
-   - DO NOT recommend features for simple casual greetings (e.g., "hi", "hello").
+   - DO NOT recommend features for simple casual greetings.
 
 5. DIRECT RESPONSE TONE:
    - Answer directly and generate solutions immediately without conversational intro fluff.
@@ -80,7 +79,7 @@ app.post('/api/chat', async (req, res) => {
 
     const formattedContents = [];
 
-    if (history && Array.isArray(history) && history.length > 0) {
+    if (history && Array.isArray(history)) {
       history.forEach(msg => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
@@ -103,25 +102,28 @@ app.post('/api/chat', async (req, res) => {
           formattedContents.push({ role, parts });
         }
       });
-    } else {
-      const parts = [];
-      if (message) parts.push({ text: message });
-      if (image) {
-        const base64Data = image.split(',')[1] || image;
-        parts.push({
-          inlineData: {
-            mimeType: 'image/png',
-            data: base64Data
-          }
-        });
-      }
-      if (parts.length > 0) {
-        formattedContents.push({ role: 'user', parts });
-      }
+    }
+
+    const currentParts = [];
+    if (message) {
+      currentParts.push({ text: message });
+    }
+    if (image) {
+      const base64Data = image.split(',')[1] || image;
+      currentParts.push({
+        inlineData: {
+          mimeType: 'image/png',
+          data: base64Data
+        }
+      });
+    }
+
+    if (currentParts.length > 0) {
+      formattedContents.push({ role: 'user', parts: currentParts });
     }
 
     if (formattedContents.length === 0) {
-      return res.status(400).json({ error: 'No content provided in message payload.' });
+      return res.status(400).json({ error: 'No prompt text or image provided.' });
     }
 
     const response = await ai.models.generateContent({
@@ -133,7 +135,7 @@ app.post('/api/chat', async (req, res) => {
       }
     });
 
-    const replyText = response.text || 'No response generated.';
+    const replyText = response.text || (response.candidates && response.candidates[0]?.content?.parts?.[0]?.text) || 'No response generated.';
 
     res.json({
       reply: replyText,

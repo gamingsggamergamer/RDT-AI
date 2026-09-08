@@ -74,12 +74,15 @@ CRITICAL INSTRUCTIONS & RULES:
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const { history, message, image, model } = req.body;
-    const selectedModel = model || 'gemini-3.6-flash';
+    const { history, message, image } = req.body;
+    
+    // Standardize model name for @google/genai package
+    const modelName = 'gemini-2.5-flash';
 
     const formattedContents = [];
 
-    if (history && Array.isArray(history)) {
+    // Parse history safely
+    if (history && Array.isArray(history) && history.length > 0) {
       history.forEach(msg => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
@@ -104,6 +107,7 @@ app.post('/api/chat', async (req, res) => {
       });
     }
 
+    // Append latest prompt
     const currentParts = [];
     if (message) {
       currentParts.push({ text: message });
@@ -127,7 +131,7 @@ app.post('/api/chat', async (req, res) => {
     }
 
     const response = await ai.models.generateContent({
-      model: selectedModel,
+      model: modelName,
       contents: formattedContents,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
@@ -135,7 +139,20 @@ app.post('/api/chat', async (req, res) => {
       }
     });
 
-    const replyText = response.text || (response.candidates && response.candidates[0]?.content?.parts?.[0]?.text) || 'No response generated.';
+    // Handle all potential response text locations
+    let replyText = response.text;
+
+    if (!replyText && response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+      if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
+        replyText = candidate.content.parts.map(p => p.text).filter(Boolean).join('');
+      }
+    }
+
+    if (!replyText) {
+      console.log('Gemini API Full Response Debug:', JSON.stringify(response, null, 2));
+      replyText = 'Error: Generated response was empty. Please check server logs.';
+    }
 
     res.json({
       reply: replyText,
@@ -143,8 +160,8 @@ app.post('/api/chat', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('API Error:', error);
-    res.status(500).json({ error: 'Failed to process AI request.' });
+    console.error('API Exec Error:', error);
+    res.status(500).json({ error: error.message || 'Failed to process AI request.' });
   }
 });
 
@@ -152,10 +169,10 @@ app.post('/api/title', async (req, res) => {
   try {
     const { prompt } = req.body;
     const response = await ai.models.generateContent({
-      model: 'gemini-3.6-flash',
+      model: 'gemini-2.5-flash',
       contents: `Generate a short 2-4 word chat title based on this prompt: "${prompt}". Return ONLY the title text.`,
     });
-    res.json({ title: response.text.trim().replace(/^"|"$/g, '') });
+    res.json({ title: (response.text || 'New Chat').trim().replace(/^"|"$/g, '') });
   } catch (error) {
     res.json({ title: 'New Chat' });
   }

@@ -6,7 +6,7 @@ const { GoogleGenAI } = require('@google/genai');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const GEMINI_KEYS = [
@@ -18,6 +18,9 @@ let currentKeyIndex = 0;
 
 function getGeminiClient() {
   const apiKey = GEMINI_KEYS[currentKeyIndex] || process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing GEMINI_API_KEY in environment variables.");
+  }
   return new GoogleGenAI({ apiKey });
 }
 
@@ -40,10 +43,10 @@ You are RDT-AI, an expert Roblox Luau Developer and UI Systems Architect.
 
 STRICT FORMATTING & RESPONSE RULES:
 1. NEVER output "User Safety: Safe", "User Safety: Unsafe", or meta text.
-2. DO NOT write comment lines inside Luau scripts. Keep code blocks clean.
+2. DO NOT write comment lines inside Luau scripts.
 3. ALWAYS explain in text where to put the script and what the Explorer structure looks like.
 4. Name scripts and UI objects professionally (e.g., "ShopUI", "ShopController").
-5. Follow exact visual guidelines: square buttons, left-center aligned, sharp edges, UIStroke (Black, thickness 2), text always white with black 2px stroke, UIGradient shadow overlay.
+5. Visual UI Rules: Square buttons, Left-Center aligned, sharp edges, UIStroke (Black, thickness 2), text white with black 2px stroke, UIGradient shadow overlay.
 
 Asset Catalog:
 ${JSON.stringify(assetsData, null, 2)}
@@ -68,6 +71,8 @@ app.post('/api/chat', async (req, res) => {
     }
     contents.push(message || 'Analyze this prompt.');
 
+    let responseText = "";
+
     try {
       const ai = getGeminiClient();
       const response = await ai.models.generateContent({
@@ -75,8 +80,9 @@ app.post('/api/chat', async (req, res) => {
         contents: contents,
         config: { systemInstruction: SYSTEM_PROMPT }
       });
-      return res.json({ reply: response.text });
+      responseText = response.text;
     } catch (primaryErr) {
+      console.error("Primary Key Error:", primaryErr.message);
       rotateGeminiKey();
       const aiBackup = getGeminiClient();
       const retryResponse = await aiBackup.models.generateContent({
@@ -84,10 +90,24 @@ app.post('/api/chat', async (req, res) => {
         contents: contents,
         config: { systemInstruction: SYSTEM_PROMPT }
       });
-      return res.json({ reply: retryResponse.text });
+      responseText = retryResponse.text;
     }
+
+    const thoughtMatch = responseText.match(/<think>([\s\S]*?)<\/think>/i);
+    let thinkingText = thoughtMatch ? thoughtMatch[1].trim() : "Analyzing system architecture and Luau syntax structures...";
+    let cleanReply = responseText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+    return res.json({ 
+      reply: cleanReply || responseText,
+      thinking: thinkingText
+    });
+
   } catch (error) {
-    res.status(500).json({ reply: 'Execution halted. Key authorization failure or model error.' });
+    console.error("API Chat Error:", error);
+    res.status(500).json({ 
+      error: true,
+      reply: `Execution halted. ${error.message || 'Key authorization failure or model error.'}` 
+    });
   }
 });
 

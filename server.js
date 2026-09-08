@@ -61,7 +61,7 @@ app.get('/health', (req, res) => {
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, model } = req.body;
-    const selectedModel = model || 'gemini-2.5-flash';
+    let selectedModel = model || 'gemini-1.5-flash';
 
     const contents = [];
     if (image) {
@@ -73,25 +73,35 @@ app.post('/api/chat', async (req, res) => {
 
     let responseText = "";
 
-    try {
-      const ai = getGeminiClient();
-      const response = await ai.models.generateContent({
-        model: selectedModel,
-        contents: contents,
-        config: { systemInstruction: SYSTEM_PROMPT }
-      });
-      responseText = response.text;
-    } catch (primaryErr) {
-      console.error("Primary Key Error:", primaryErr.message);
-      rotateGeminiKey();
-      const aiBackup = getGeminiClient();
-      const retryResponse = await aiBackup.models.generateContent({
-        model: selectedModel,
-        contents: contents,
-        config: { systemInstruction: SYSTEM_PROMPT }
-      });
-      responseText = retryResponse.text;
+    async function generateWithFallback(targetModel) {
+      try {
+        const ai = getGeminiClient();
+        const response = await ai.models.generateContent({
+          model: targetModel,
+          contents: contents,
+          config: { systemInstruction: SYSTEM_PROMPT }
+        });
+        return response.text;
+      } catch (primaryErr) {
+        console.error(`Error with model ${targetModel}:`, primaryErr.message);
+        
+        if (primaryErr.message && primaryErr.message.includes('404') && targetModel !== 'gemini-1.5-flash') {
+          console.warn("Model not found. Falling back to gemini-1.5-flash...");
+          return generateWithFallback('gemini-1.5-flash');
+        }
+
+        rotateGeminiKey();
+        const aiBackup = getGeminiClient();
+        const retryResponse = await aiBackup.models.generateContent({
+          model: targetModel,
+          contents: contents,
+          config: { systemInstruction: SYSTEM_PROMPT }
+        });
+        return retryResponse.text;
+      }
     }
+
+    responseText = await generateWithFallback(selectedModel);
 
     const thoughtMatch = responseText.match(/<think>([\s\S]*?)<\/think>/i);
     let thinkingText = thoughtMatch ? thoughtMatch[1].trim() : "Analyzing system architecture and Luau syntax structures...";
@@ -103,7 +113,7 @@ app.post('/api/chat', async (req, res) => {
     });
 
   } catch (error) {
-    console.error("API Chat Error:", error);
+    console.error("API Chat Failure:", error);
     res.status(500).json({ 
       error: true,
       reply: `Execution halted. ${error.message || 'Key authorization failure or model error.'}` 

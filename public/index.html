@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>RDT-AI // Roblox Developer Tool</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
@@ -26,12 +26,13 @@
     html, body {
       background-color: var(--bg-main);
       color: var(--text-main);
-      height: 100vh;
+      height: 100dvh;
       width: 100vw;
       overflow: hidden;
       display: flex;
     }
 
+    /* AUTH OVERLAY */
     #auth-overlay {
       position: fixed;
       inset: 0;
@@ -68,6 +69,16 @@
     }
     .auth-input:focus { border-color: var(--accent-blue); }
 
+    /* BACKDROP FOR MOBILE SIDEBAR */
+    #sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 150;
+    }
+
+    /* SIDEBAR */
     #sidebar {
       width: 260px;
       min-width: 260px;
@@ -75,9 +86,9 @@
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s ease;
       z-index: 200;
-      height: 100vh;
+      height: 100dvh;
+      transition: transform 0.2s ease;
     }
 
     .sidebar-header {
@@ -149,32 +160,33 @@
     }
     .chat-item-del:hover { color: #ff4a4a; }
 
+    /* MAIN VIEWPORT */
     #main-content {
       flex: 1;
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      height: 100dvh;
       width: 100%;
       position: relative;
       overflow: hidden;
     }
 
     header {
-      height: 56px;
-      min-height: 56px;
+      height: 52px;
+      min-height: 52px;
       background: var(--bg-sidebar);
       border-bottom: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 12px;
       z-index: 10;
     }
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .mobile-toggle {
@@ -183,13 +195,14 @@
       color: #fff;
       font-size: 20px;
       cursor: pointer;
+      padding: 4px;
     }
 
     .pts-badge {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      padding: 6px 12px;
-      font-size: 12px;
+      padding: 4px 8px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--accent-blue);
     }
@@ -198,16 +211,18 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 6px 10px;
+      padding: 4px 8px;
       outline: none;
+      max-width: 160px;
     }
 
+    /* MESSAGES */
     #chat-viewport {
       flex: 1;
       overflow-y: auto;
-      padding: 20px;
+      padding: 16px 12px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -216,9 +231,10 @@
     .msg {
       max-width: 800px;
       width: 100%;
-      padding: 16px;
-      font-size: 14px;
+      padding: 14px;
+      font-size: 13.5px;
       line-height: 1.6;
+      word-break: break-word;
     }
 
     .msg.user {
@@ -235,17 +251,27 @@
     }
 
     .msg-header {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       margin-bottom: 8px;
       color: var(--text-sub);
     }
 
+    /* RICH MARKDOWN FORMATTING */
+    .msg h1, .msg h2, .msg h3 { margin: 12px 0 6px 0; color: #fff; font-weight: 800; }
+    .msg h1 { font-size: 16px; }
+    .msg h2 { font-size: 15px; }
+    .msg h3 { font-size: 14px; }
     .msg p { margin-bottom: 8px; }
-    .msg ul, .msg ol { margin-left: 20px; margin-bottom: 8px; }
+    .msg ul, .msg ol { margin-left: 18px; margin-bottom: 8px; }
     .msg li { margin-bottom: 4px; }
     .msg strong { color: #fff; font-weight: 700; }
+    .msg blockquote { border-left: 3px solid var(--accent-blue); padding-left: 10px; color: var(--text-sub); margin: 8px 0; }
+    .msg table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+    .msg th, .msg td { border: 1px solid var(--border-color); padding: 6px 8px; text-align: left; }
+    .msg th { background: var(--bg-card); color: #fff; }
 
+    /* THINKING DROPDOWN */
     .thinking-box {
       background: var(--bg-main);
       border: 1px solid var(--border-color);
@@ -254,7 +280,7 @@
 
     .thinking-toggle {
       padding: 8px 12px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--accent-blue);
       cursor: pointer;
@@ -271,9 +297,10 @@
       white-space: pre-wrap;
     }
 
+    /* CODE CONTAINER */
     .code-wrapper {
       position: relative;
-      margin: 12px 0;
+      margin: 10px 0;
     }
 
     .code-wrapper .code-lang {
@@ -290,11 +317,12 @@
     pre {
       background: #08080a;
       border: 1px solid var(--border-color);
-      padding: 28px 14px 14px 14px;
+      padding: 28px 12px 12px 12px;
       overflow-x: auto;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12px;
       color: #9cdcfe;
+      max-width: 100%;
     }
 
     .copy-btn {
@@ -310,23 +338,24 @@
       cursor: pointer;
     }
 
+    /* FIXED INPUT CONTAINER FOR MOBILE */
     .input-container {
-      padding: 12px 16px;
+      padding: 8px 12px;
       background: var(--bg-sidebar);
       border-top: 1px solid var(--border-color);
       width: 100%;
       box-sizing: border-box;
-      z-index: 10;
+      z-index: 20;
     }
 
     .image-preview-bar {
       display: none;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--accent-blue);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .input-wrapper {
@@ -334,14 +363,14 @@
       align-items: center;
       background: var(--bg-input);
       border: 1px solid var(--border-color);
-      padding: 4px;
-      gap: 8px;
+      padding: 2px 4px;
+      gap: 6px;
     }
 
     .input-wrapper:focus-within { border-color: var(--accent-blue); }
 
     .img-upload-btn {
-      padding: 8px 12px;
+      padding: 6px 8px;
       background: transparent;
       border: none;
       color: var(--text-sub);
@@ -352,9 +381,9 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       color: var(--text-sub);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 3px 6px;
       white-space: nowrap;
     }
 
@@ -363,17 +392,17 @@
       min-width: 0;
       background: transparent;
       border: none;
-      padding: 8px;
+      padding: 8px 4px;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       outline: none;
     }
 
     .btn-send {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
       background: var(--accent-blue);
       border: none;
       color: #fff;
@@ -383,7 +412,7 @@
       justify-content: center;
     }
 
-    .btn-send svg { width: 18px; height: 18px; fill: currentColor; }
+    .btn-send svg { width: 16px; height: 16px; fill: currentColor; }
 
     @keyframes pulse {
       0% { opacity: 0.4; }
@@ -392,15 +421,17 @@
     }
     .pulsing { animation: pulse 1.2s infinite ease-in-out; }
 
+    /* MOBILE BREAKPOINTS */
     @media (max-width: 768px) {
       #sidebar {
-        position: absolute;
+        position: fixed;
         top: 0;
         bottom: 0;
         left: 0;
         transform: translateX(-100%);
       }
       #sidebar.open { transform: translateX(0); }
+      #sidebar-overlay.open { display: block; }
       .msg { max-width: 100%; }
       .studio-tag { display: none; }
     }
@@ -416,6 +447,8 @@
       <button class="btn-side" style="width: 100%; padding: 12px; background: var(--accent-blue);" onclick="authenticateUser()">SignIn</button>
     </div>
   </div>
+
+  <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
 
   <div id="sidebar">
     <div class="sidebar-header">
@@ -437,8 +470,8 @@
         <div class="pts-badge">RDTPTS: <span id="pts-display">100</span> / 100</div>
       </div>
       <select id="model-select" class="model-selector">
-        <option value="gemini-3.6-flash">Gemini 3.6 Flash [Fast & Recommended]</option>
-        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro [High Precision]</option>
+        <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
       </select>
     </header>
 
@@ -482,8 +515,10 @@
 
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
       if (window.innerWidth <= 768) {
         sidebar.classList.toggle('open');
+        overlay.classList.toggle('open');
       } else {
         sidebar.style.display = (sidebar.style.display === 'none') ? 'flex' : 'none';
       }
@@ -574,6 +609,10 @@
       currentChatId = id;
       loadChatSessions();
       renderMessages();
+      if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebar-overlay').classList.remove('open');
+      }
     }
 
     function deleteChat(id) {
@@ -765,38 +804,43 @@
     function formatMarkdown(text) {
       if (!text) return '';
 
-      let formatted = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+      // Preserve code blocks first
+      const codeBlocks = [];
+      let html = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
         const codeLang = lang.trim() || 'luau';
-        const rawCode = code.trim();
-        const safeCode = escapeHtml(rawCode);
-        return `<div class="code-wrapper"><span class="code-lang">${codeLang}</span><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>${safeCode}</code></pre></div>`;
+        const safeCode = escapeHtml(code.trim());
+        const placeholder = `___CODE_BLOCK_${codeBlocks.length}___`;
+        codeBlocks.push(`<div class="code-wrapper"><span class="code-lang">${codeLang}</span><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>${safeCode}</code></pre></div>`);
+        return placeholder;
       });
 
-      let paragraphs = formatted.split(/\n\n+/);
-      
-      paragraphs = paragraphs.map(p => {
-        if (p.startsWith('<div class="code-wrapper">')) return p;
+      // Headers
+      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
 
-        let parsedP = p
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-          .replace(/`([^`]+)`/g, '<code style="background:var(--bg-main); padding:2px 6px; border:1px solid var(--border-color); font-family:var(--font-mono); font-size:12px;">$1</code>');
+      // Bold & Italic & Inline Code
+      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+      html = html.replace(/`([^`]+)`/g, '<code style="background:var(--bg-main); padding:2px 4px; border:1px solid var(--border-color); font-family:var(--font-mono); font-size:12px;">$1</code>');
 
-        if (parsedP.includes('\n* ') || parsedP.includes('\n- ')) {
-          const lines = parsedP.split('\n');
-          let listItems = lines.map(line => {
-            if (line.startsWith('* ') || line.startsWith('- ')) {
-              return `<li>${line.substring(2)}</li>`;
-            }
-            return line;
-          }).join('');
-          return `<ul>${listItems}</ul>`;
-        }
+      // Blockquotes
+      html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
 
-        return `<p>${parsedP.replace(/\n/g, '<br>')}</p>`;
+      // Unordered Lists
+      html = html.replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>');
+      html = html.replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>');
+      html = html.replace(/<\/ul>\s*<ul>/g, '');
+
+      // Line Breaks for standard text
+      html = html.replace(/\n/g, '<br>');
+
+      // Restore Code Blocks
+      codeBlocks.forEach((block, index) => {
+        html = html.replace(`___CODE_BLOCK_${index}___`, block);
       });
 
-      return paragraphs.join('');
+      return html;
     }
 
     function copyCode(btn) {

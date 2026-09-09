@@ -52,7 +52,12 @@
     .message.user { align-self: flex-end; background-color: #2563eb; color: #fff; white-space: pre-wrap; }
     .message.model { align-self: flex-start; background-color: #1e1e1e; border: 1px solid #333; color: #e2e8f0; width: 100%; }
 
-    .message.model pre { background: #181818; padding: 10px; border-radius: 6px; overflow-x: auto; margin: 8px 0; border: 1px solid #2d2d2d; }
+    .code-block-wrapper { position: relative; margin: 10px 0; border: 1px solid #333; border-radius: 6px; overflow: hidden; }
+    .code-header { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 6px 12px; font-size: 11px; color: #888; border-bottom: 1px solid #333; }
+    .copy-btn { background: #2a2a2a; color: #2563eb; border: 1px solid #333; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+    .copy-btn:hover { background: #2563eb; color: #fff; }
+
+    .message.model pre { background: #181818; padding: 10px; margin: 0; overflow-x: auto; }
     .message.model code { font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; }
     .message.model p { margin-bottom: 6px; }
     .message.model ul, .message.model ol { margin-left: 18px; margin-bottom: 6px; }
@@ -77,6 +82,7 @@
     .discord-btn { display: inline-block; background: #5865F2; color: #fff; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; margin: 12px 0; font-size: 13px; }
     .key-input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; text-align: center; font-size: 14px; }
     .submit-btn { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
+    .retry-btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -151,6 +157,16 @@
     </div>
   </div>
 
+  <div id="error-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 40px; color: #ef4444;"></i>
+      <h3 style="margin-top: 8px;">Execution Error</h3>
+      <p id="error-modal-text" style="margin-top: 8px; font-size: 12px; color: #aaa;"></p>
+      <button onclick="retryLastMessage()" class="retry-btn"><i class="fa-solid fa-rotate-right"></i> Retry Request</button>
+      <button onclick="closeErrorModal()" class="submit-btn" style="background: #444; margin-top: 6px;">Close</button>
+    </div>
+  </div>
+
   <div id="settings-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <h3 style="margin-bottom: 12px;"><i class="fa-solid fa-user-gear"></i> Account Profile</h3>
@@ -171,7 +187,7 @@
     function setCookie(name, value, days = 3650) {
       const d = new Date();
       d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
-      document.cookie = name + "=" + value + ";path=/;expires=" + d.toUTCString();
+      document.cookie = name + "=" + value + ";path=/;expires=" + d.toUTCString() + ";SameSite=Lax";
     }
 
     let userId = getCookie('rdt_user_id') || localStorage.getItem('rdt_user_id');
@@ -184,6 +200,7 @@
     let chats = [];
     let activeChatId = null;
     let uploadedFiles = [];
+    let lastFailedPayload = null;
 
     marked.setOptions({
       highlight: function(code, lang) {
@@ -373,13 +390,50 @@
       renderFilePreviews();
     }
 
+    function formatMarkdownWithCopy(rawText) {
+      const parsedHTML = marked.parse(rawText);
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = parsedHTML;
+
+      tempDiv.querySelectorAll('pre').forEach(pre => {
+        const codeEl = pre.querySelector('code');
+        const codeText = codeEl ? codeEl.innerText : pre.innerText;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-header';
+        header.innerHTML = `<span>Script</span><button class="copy-btn" onclick="copyCode(this)"><i class="fa-solid fa-copy"></i> Copy Code</button>`;
+
+        const newPre = pre.cloneNode(true);
+        
+        wrapper.appendChild(header);
+        wrapper.appendChild(newPre);
+        pre.parentNode.replaceChild(wrapper, pre);
+      });
+
+      return tempDiv.innerHTML;
+    }
+
+    function copyCode(btn) {
+      const wrapper = btn.closest('.code-block-wrapper');
+      const code = wrapper.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> Copied!`;
+        setTimeout(() => {
+          btn.innerHTML = `<i class="fa-solid fa-copy"></i> Copy Code`;
+        }, 2000);
+      });
+    }
+
     function appendMessage(role, text, isMarkdown = false) {
       const chatBox = document.getElementById('chat-box');
       const msgDiv = document.createElement('div');
       msgDiv.className = `message ${role}`;
       
       if (isMarkdown && role === 'model') {
-        msgDiv.innerHTML = marked.parse(text);
+        msgDiv.innerHTML = formatMarkdownWithCopy(text);
       } else {
         msgDiv.innerText = text;
       }
@@ -425,6 +479,12 @@
       chatBox.appendChild(thinkingMsg);
       chatBox.scrollTop = chatBox.scrollHeight;
 
+      lastFailedPayload = {
+        text,
+        payloadFiles,
+        historyPayload: currentChat.messages.slice(0, -1)
+      };
+
       try {
         if (hasImages) {
           await new Promise(r => setTimeout(r, 1200));
@@ -433,8 +493,6 @@
           await new Promise(r => setTimeout(r, 1000));
         }
 
-        const historyPayload = currentChat.messages.slice(0, -1);
-
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -442,7 +500,7 @@
             userId,
             message: text,
             files: payloadFiles,
-            history: historyPayload,
+            history: lastFailedPayload.historyPayload,
             model: document.getElementById('model-select').value
           })
         });
@@ -450,7 +508,7 @@
         const data = await res.json();
 
         if (res.ok) {
-          thinkingMsg.innerHTML = marked.parse(data.reply);
+          thinkingMsg.innerHTML = formatMarkdownWithCopy(data.reply);
           currentChat.messages.push({ role: 'model', text: data.reply });
           
           document.getElementById('points-count').innerText = data.remainingPoints;
@@ -458,10 +516,72 @@
           
           saveChatsToServer();
         } else {
-          thinkingMsg.innerHTML = `<span style="color: #ef4444;">Error: ${data.error}</span>`;
+          thinkingMsg.remove();
+          showErrorModal(data.error || "Server processing failure.");
         }
       } catch (err) {
-        thinkingMsg.innerHTML = `<span style="color: #ef4444;">Network or Server Error.</span>`;
+        thinkingMsg.remove();
+        showErrorModal("Network request execution error.");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function showErrorModal(errText) {
+      document.getElementById('error-modal-text').innerText = errText;
+      document.getElementById('error-modal').classList.remove('hidden');
+    }
+
+    function closeErrorModal() {
+      document.getElementById('error-modal').classList.add('hidden');
+    }
+
+    async function retryLastMessage() {
+      closeErrorModal();
+      if (!lastFailedPayload) return;
+
+      const sendBtn = document.getElementById('send-btn');
+      sendBtn.disabled = true;
+
+      let currentChat = chats.find(c => c.id === activeChatId);
+      const chatBox = document.getElementById('chat-box');
+      
+      const thinkingMsg = document.createElement('div');
+      thinkingMsg.className = 'message model';
+      thinkingMsg.innerHTML = `<div class="thinking-box"><div class="pulse-dot"></div><span id="thinking-text">Retrying...</span></div>`;
+      chatBox.appendChild(thinkingMsg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId,
+            message: lastFailedPayload.text,
+            files: lastFailedPayload.payloadFiles,
+            history: lastFailedPayload.historyPayload,
+            model: document.getElementById('model-select').value
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          thinkingMsg.innerHTML = formatMarkdownWithCopy(data.reply);
+          currentChat.messages.push({ role: 'model', text: data.reply });
+          
+          document.getElementById('points-count').innerText = data.remainingPoints;
+          document.getElementById('usage-count').innerText = data.totalUsage;
+          
+          saveChatsToServer();
+        } else {
+          thinkingMsg.remove();
+          showErrorModal(data.error || "Retry attempt failed.");
+        }
+      } catch (err) {
+        thinkingMsg.remove();
+        showErrorModal("Network connection failed on retry.");
       } finally {
         sendBtn.disabled = false;
       }

@@ -2,856 +2,170 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>RDT-AI // Roblox Developer Tool</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RDT-AI Roblox Developer Tool</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
-
-    :root {
-      --bg-main: #0e0e10;
-      --bg-sidebar: #16161a;
-      --bg-card: #1c1c22;
-      --bg-input: #121215;
-      --border-color: #2a2a32;
-      --accent-blue: #0084ff;
-      --accent-blue-hover: #0066cc;
-      --text-main: #ffffff;
-      --text-sub: #9a9ab0;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
-
-    html, body {
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      height: 100dvh;
-      width: 100vw;
-      overflow: hidden;
-      display: flex;
-    }
-
-    #auth-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 10, 12, 0.95);
-      backdrop-filter: blur(8px);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .auth-box {
-      width: 100%;
-      max-width: 400px;
-      background: var(--bg-sidebar);
-      border: 1px solid var(--border-color);
-      padding: 28px;
-    }
-
-    .auth-title { font-weight: 800; font-size: 20px; margin-bottom: 4px; }
-    .auth-sub { font-size: 13px; color: var(--text-sub); margin-bottom: 20px; }
-
-    .auth-input {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-color);
-      padding: 12px;
-      color: #fff;
-      font-weight: 600;
-      font-size: 14px;
-      margin-bottom: 16px;
-      outline: none;
-    }
-    .auth-input:focus { border-color: var(--accent-blue); }
-
-    #sidebar-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      z-index: 150;
-    }
-
-    #sidebar {
-      width: 260px;
-      min-width: 260px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      z-index: 200;
-      height: 100dvh;
-      transition: transform 0.2s ease;
-    }
-
-    .sidebar-header {
-      padding: 16px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .brand-title { font-weight: 800; font-size: 18px; color: #fff; }
-    .brand-desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; font-weight: 600; }
-
-    .sidebar-actions {
-      padding: 12px 16px;
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn-side {
-      flex: 1;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .btn-side:hover { border-color: var(--accent-blue); }
-
-    .chat-history-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .chat-item {
-      padding: 10px 12px;
-      background: var(--bg-main);
-      border: 1px solid var(--border-color);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .chat-item span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 170px;
-    }
-
-    .chat-item.active {
-      border-color: var(--accent-blue);
-      background: var(--bg-card);
-    }
-
-    .chat-item-del {
-      color: var(--text-sub);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px;
-    }
-    .chat-item-del:hover { color: #ff4a4a; }
-
-    #main-content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-    }
-
-    header {
-      height: 52px;
-      min-height: 52px;
-      background: var(--bg-sidebar);
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      z-index: 10;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .mobile-toggle {
-      background: none;
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      padding: 4px;
-      font-size: 16px;
-    }
-
-    .pts-badge {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-blue);
-    }
-
-    .model-selector {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      outline: none;
-    }
-
-    #chat-viewport {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .msg {
-      max-width: 800px;
-      width: 100%;
-      padding: 14px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      word-break: break-word;
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-left: 4px solid var(--accent-blue);
-    }
-
-    .msg.ai {
-      align-self: flex-start;
-      background: var(--bg-sidebar);
-      border: 1px solid var(--border-color);
-    }
-
-    .msg-header {
-      font-size: 11px;
-      font-weight: 800;
-      margin-bottom: 8px;
-      color: var(--text-sub);
-    }
-
-    .msg h1, .msg h2, .msg h3 { margin: 12px 0 6px 0; color: #fff; font-weight: 800; }
-    .msg h1 { font-size: 16px; }
-    .msg h2 { font-size: 15px; }
-    .msg h3 { font-size: 14px; }
-    .msg p { margin-bottom: 8px; }
-    .msg ul, .msg ol { margin-left: 18px; margin-bottom: 8px; }
-    .msg li { margin-bottom: 4px; }
-    .msg li i { color: var(--accent-blue); margin-right: 6px; }
-    .msg strong { color: #fff; font-weight: 700; }
-    .msg blockquote { border-left: 3px solid var(--accent-blue); padding-left: 10px; color: var(--text-sub); margin: 8px 0; }
-
-    .thinking-box {
-      background: var(--bg-main);
-      border: 1px solid var(--border-color);
-      margin-bottom: 12px;
-    }
-
-    .thinking-toggle {
-      padding: 8px 12px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-blue);
-      cursor: pointer;
-      user-select: none;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .thinking-content {
-      padding: 10px 12px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-sub);
-      border-top: 1px solid var(--border-color);
-      display: none;
-      white-space: pre-wrap;
-    }
-
-    .code-wrapper {
-      position: relative;
-      margin: 10px 0;
-    }
-
-    .code-wrapper .code-lang {
-      position: absolute;
-      top: 6px;
-      left: 10px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-sub);
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    pre {
-      background: #08080a;
-      border: 1px solid var(--border-color);
-      padding: 28px 12px 12px 12px;
-      overflow-x: auto;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: #9cdcfe;
-      max-width: 100%;
-    }
-
-    .copy-btn {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      color: #fff;
-      font-weight: 700;
-      font-size: 10px;
-      padding: 4px 8px;
-      cursor: pointer;
-    }
-
-    .input-container {
-      padding: 8px 12px;
-      background: var(--bg-sidebar);
-      border-top: 1px solid var(--border-color);
-      width: 100%;
-      box-sizing: border-box;
-      z-index: 20;
-    }
-
-    .image-preview-bar {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-blue);
-      margin-bottom: 6px;
-    }
-
-    .input-wrapper {
-      display: flex;
-      align-items: center;
-      background: var(--bg-input);
-      border: 1px solid var(--border-color);
-      padding: 2px 4px;
-      gap: 6px;
-    }
-
-    .input-wrapper:focus-within { border-color: var(--accent-blue); }
-
-    .img-upload-btn {
-      padding: 6px 8px;
-      background: transparent;
-      border: none;
-      color: var(--text-sub);
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .studio-tag {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      color: var(--text-sub);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 3px 6px;
-      white-space: nowrap;
-    }
-
-    input[type="text"] {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      padding: 8px 4px;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      outline: none;
-    }
-
-    .btn-send {
-      width: 36px;
-      height: 36px;
-      min-width: 36px;
-      background: var(--accent-blue);
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-
-    @keyframes pulse {
-      0% { opacity: 0.4; }
-      50% { opacity: 1; }
-      100% { opacity: 0.4; }
-    }
-    .pulsing { animation: pulse 1.2s infinite ease-in-out; }
-
-    @media (max-width: 768px) {
-      #sidebar {
-        position: fixed;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        transform: translateX(-100%);
-      }
-      #sidebar.open { transform: translateX(0); }
-      #sidebar-overlay.open { display: block; }
-      .msg { max-width: 100%; }
-      .studio-tag { display: none; }
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; display: flex; flex-direction: column; height: 100vh; }
+    
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: #1e1e1e; border-bottom: 2px solid #333; }
+    .points-badge { background: #2563eb; padding: 8px 16px; border-radius: 6px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    
+    .chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+    .message { max-width: 80%; padding: 14px 18px; border-radius: 8px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+    .message.user { align-self: flex-end; background-color: #2563eb; color: #fff; }
+    .message.model { align-self: flex-start; background-color: #1e1e1e; border: 1px solid #333; color: #e2e8f0; }
+    
+    pre { background-color: #0d0d0d; padding: 12px; border-radius: 6px; overflow-x: auto; margin: 10px 0; border: 1px solid #333; font-family: monospace; }
+    
+    .input-container { padding: 15px 20px; background-color: #1e1e1e; border-top: 2px solid #333; display: flex; gap: 10px; align-items: center; }
+    .input-container textarea { flex: 1; background-color: #2a2a2a; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 12px; resize: none; height: 50px; font-size: 14px; }
+    .input-container button { background-color: #10b981; color: white; border: none; padding: 0 20px; height: 50px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .input-container button:disabled { background-color: #555; cursor: not-allowed; }
+    
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 999; }
+    .modal-card { background: #1e1e1e; padding: 30px; border-radius: 12px; text-align: center; max-width: 420px; border: 2px solid #333; }
+    .discord-btn { display: inline-block; background: #5865F2; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; margin: 15px 0; }
+    .key-input { width: 80%; padding: 10px; margin: 10px 0; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; text-align: center; font-size: 16px; }
+    .submit-btn { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <div id="auth-overlay">
-    <div class="auth-box">
-      <div class="auth-title">RDT-AI</div>
-      <div class="auth-sub">Roblox Developer Tool, Made for developers.</div>
-      <input type="text" id="username-field" class="auth-input" placeholder="Username" autocomplete="off">
-      <button class="btn-side" style="width: 100%; padding: 12px; background: var(--accent-blue);" onclick="authenticateUser()">SignIn</button>
-    </div>
+  <div class="top-bar">
+    <h2><i class="fa-solid fa-cube"></i> RDT-AI Studio</h2>
+    <div class="points-badge"><i class="fa-solid fa-coins"></i> Points: <span id="points-count">50</span></div>
   </div>
 
-  <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="chat-container" id="chat-box"></div>
 
-  <div id="sidebar">
-    <div class="sidebar-header">
-      <div class="brand-title">RDT-AI</div>
-      <div class="brand-desc">Roblox Developer Tool, Made for developers.</div>
-    </div>
-    <div class="sidebar-actions">
-      <button class="btn-side" onclick="createNewChat()"><i class="fa-solid fa-plus"></i> New</button>
-      <button class="btn-side" onclick="exportChats()"><i class="fa-solid fa-download"></i> Export</button>
-      <button class="btn-side" onclick="importChats()"><i class="fa-solid fa-upload"></i> Import</button>
-    </div>
-    <div class="chat-history-list" id="chat-list"></div>
+  <div class="input-container">
+    <textarea id="user-input" placeholder="Ask RDT-AI for Roblox Luau scripts or UI builds..."></textarea>
+    <button id="send-btn" onclick="sendMessage()">Send</button>
   </div>
 
-  <div id="main-content">
-    <header>
-      <div class="header-left">
-        <button class="mobile-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
-        <div class="pts-badge">RDTPTS: <span id="pts-display">100</span> / 100</div>
-      </div>
-      <select id="model-select" class="model-selector">
-        <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-        <option value="gemini-3.1-pro-preview" disabled>Gemini 3.1 Pro (Coming Soon)</option>
-      </select>
-    </header>
+  <div id="auth-modal" class="modal-overlay">
+    <div class="modal-card">
+      <i class="fa-brands fa-discord" style="font-size: 48px; color: #5865F2;"></i>
+      <h3 style="margin-top: 10px;">Discord Access Required</h3>
+      <p style="margin-top: 10px; font-size: 14px; color: #aaa;">Join our Discord server and run <code>/generatekey</code> to get your API key for access and +25 bonus points!</p>
+      
+      <a href="https://discord.gg/X8rebjEeBg" target="_blank" class="discord-btn">
+        <i class="fa-brands fa-discord"></i> Join Discord Server
+      </a>
 
-    <div id="chat-viewport"></div>
-
-    <div class="input-container">
-      <div id="image-preview" class="image-preview-bar">
-        <i class="fa-solid fa-image"></i>
-        <span>Image attached</span>
-        <button onclick="clearImage()" style="background:none; border:none; color:#ff4a4a; cursor:pointer;">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+      <div>
+        <input type="text" id="api-key-field" class="key-input" placeholder="Paste API Key Here">
       </div>
-      <div class="input-wrapper">
-        <input type="file" id="img-input" accept="image/*" style="display:none;" onchange="handleImageSelect(event)">
-        <button class="img-upload-btn" onclick="document.getElementById('img-input').click()">
-          <i class="fa-solid fa-paperclip"></i>
-        </button>
-        <div class="studio-tag">Roblox Studio</div>
-        <input type="text" id="user-input" placeholder="Message" autocomplete="off">
-        <button class="btn-send" onclick="sendMessage()" title="Send">
-          <i class="fa-solid fa-paper-plane"></i>
-        </button>
-      </div>
+      <button onclick="verifyKey()" class="submit-btn">Unlock Access</button>
+      <p id="modal-error" style="color: #ef4444; font-size: 14px; margin-top: 10px;"></p>
     </div>
   </div>
 
   <script>
-    let rawUser = localStorage.getItem('rdt_user') || null;
-    let activeUser = cleanUsername(rawUser);
-    let rdtPts = 100;
-    let chatSessions = JSON.parse(localStorage.getItem('rdt_sessions') || '{}');
-    let currentChatId = null;
-    let selectedImageBase64 = null;
+    let userId = localStorage.getItem('rdt_user_id') || 'user_' + Math.random().toString(36).substring(2, 9);
+    localStorage.setItem('rdt_user_id', userId);
 
-    function cleanUsername(nameStr) {
-      if (!nameStr) return null;
+    let chatHistory = [];
+
+    async function initUser() {
       try {
-        const parsed = JSON.parse(nameStr);
-        if (parsed && typeof parsed === 'object') {
-          return parsed.NAME || parsed.username || parsed.name || Object.values(parsed)[0] || "Developer";
+        const res = await fetch('/api/user/init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId })
+        });
+        const data = await res.json();
+        
+        document.getElementById('points-count').innerText = data.rdtpoints;
+
+        if (data.authenticated) {
+          document.getElementById('auth-modal').classList.add('hidden');
         }
-      } catch (e) {}
-      return String(nameStr).replace(/[{}"]/g, '').replace(/NAME:/g, '').trim();
-    }
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebar-overlay');
-      if (window.innerWidth <= 768) {
-        sidebar.classList.toggle('open');
-        overlay.classList.toggle('open');
-      } else {
-        sidebar.style.display = (sidebar.style.display === 'none') ? 'flex' : 'none';
+      } catch (err) {
+        console.error("Initialization error:", err);
       }
     }
 
-    function checkAuth() {
-      if (activeUser) {
-        document.getElementById('auth-overlay').style.display = 'none';
-        initDailyPoints();
-        loadChatSessions();
-      }
-    }
+    async function verifyKey() {
+      const apiKey = document.getElementById('api-key-field').value.trim();
+      const errEl = document.getElementById('modal-error');
+      errEl.innerText = '';
 
-    function authenticateUser() {
-      const inputVal = document.getElementById('username-field').value.trim();
-      if (!inputVal) return;
-      activeUser = cleanUsername(inputVal);
-      localStorage.setItem('rdt_user', activeUser);
-      document.getElementById('auth-overlay').style.display = 'none';
-      initDailyPoints();
-      loadChatSessions();
-    }
-
-    function initDailyPoints() {
-      const lastReset = localStorage.getItem('rdt_reset_date');
-      const today = new Date().toDateString();
-
-      if (lastReset !== today) {
-        rdtPts = 100;
-        localStorage.setItem('rdt_reset_date', today);
-        localStorage.setItem(`rdt_pts_${activeUser}`, 100);
-      } else {
-        const savedPts = localStorage.getItem(`rdt_pts_${activeUser}`);
-        rdtPts = savedPts !== null ? parseInt(savedPts) : 100;
-      }
-      updatePtsUI();
-    }
-
-    function updatePtsUI() {
-      document.getElementById('pts-display').innerText = rdtPts;
-      localStorage.setItem(`rdt_pts_${activeUser}`, rdtPts);
-    }
-
-    function loadChatSessions() {
-      const listEl = document.getElementById('chat-list');
-      listEl.innerHTML = '';
-      const keys = Object.keys(chatSessions);
-
-      if (keys.length === 0) {
-        createNewChat();
+      if (!apiKey) {
+        errEl.innerText = 'Please enter an API Key.';
         return;
       }
 
-      keys.forEach(id => {
-        const item = document.createElement('div');
-        item.className = `chat-item ${id === currentChatId ? 'active' : ''}`;
-        item.onclick = () => switchChat(id);
-
-        const titleSpan = document.createElement('span');
-        titleSpan.innerText = chatSessions[id].title || 'New Chat';
-
-        const delBtn = document.createElement('span');
-        delBtn.className = 'chat-item-del';
-        delBtn.innerHTML = `<i class="fa-solid fa-trash"></i>`;
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          deleteChat(id);
-        };
-
-        item.appendChild(titleSpan);
-        item.appendChild(delBtn);
-        listEl.appendChild(item);
+      const res = await fetch('/api/user/verify-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, apiKey })
       });
 
-      if (!currentChatId && keys.length > 0) {
-        switchChat(keys[0]);
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        document.getElementById('points-count').innerText = data.rdtpoints;
+        document.getElementById('auth-modal').classList.add('hidden');
+      } else {
+        errEl.innerText = data.error || 'Failed to authenticate key.';
       }
     }
 
-    function createNewChat() {
-      const id = 'chat_' + Date.now();
-      chatSessions[id] = { title: 'New Chat', messages: [], autoNamed: false };
-      saveChatSessions();
-      switchChat(id);
-    }
-
-    function switchChat(id) {
-      currentChatId = id;
-      loadChatSessions();
-      renderMessages();
-      if (window.innerWidth <= 768) {
-        document.getElementById('sidebar').classList.remove('open');
-        document.getElementById('sidebar-overlay').classList.remove('open');
-      }
-    }
-
-    function deleteChat(id) {
-      delete chatSessions[id];
-      saveChatSessions();
-      if (currentChatId === id) {
-        currentChatId = null;
-      }
-      loadChatSessions();
-    }
-
-    function saveChatSessions() {
-      localStorage.setItem('rdt_sessions', JSON.stringify(chatSessions));
-    }
-
-    function exportChats() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(chatSessions));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `rdt_ai_chats_${Date.now()}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-    }
-
-    function importChats() {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.json';
-      input.onchange = (e) => {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          try {
-            const imported = JSON.parse(event.target.result);
-            chatSessions = { ...chatSessions, ...imported };
-            saveChatSessions();
-            loadChatSessions();
-          } catch (err) {
-            alert('Invalid chat JSON file.');
-          }
-        };
-        reader.readAsText(file);
-      };
-      input.click();
-    }
-
-    function renderMessages() {
-      const viewport = document.getElementById('chat-viewport');
-      viewport.innerHTML = '';
-      if (!currentChatId || !chatSessions[currentChatId]) return;
-
-      chatSessions[currentChatId].messages.forEach(msg => {
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `msg ${msg.role}`;
-        
-        let contentHtml = `<div class="msg-header">${msg.role === 'user' ? activeUser.toUpperCase() : 'RDT-AI'}</div>`;
-        if (msg.thinking) {
-          contentHtml += `
-            <div class="thinking-box">
-              <div class="thinking-toggle" onclick="toggleThinking(this)">
-                <i class="fa-solid fa-brain"></i>
-                <span>Thought Process</span>
-              </div>
-              <div class="thinking-content">${escapeHtml(msg.thinking)}</div>
-            </div>
-          `;
-        }
-        contentHtml += formatMarkdown(msg.text);
-        msgDiv.innerHTML = contentHtml;
-        viewport.appendChild(msgDiv);
-      });
-
-      viewport.scrollTop = viewport.scrollHeight;
-    }
-
-    function toggleThinking(el) {
-      const content = el.nextElementSibling;
-      content.style.display = content.style.display === 'block' ? 'none' : 'block';
-    }
-
-    function handleImageSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        selectedImageBase64 = event.target.result;
-        document.getElementById('image-preview').style.display = 'flex';
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearImage() {
-      selectedImageBase64 = null;
-      document.getElementById('img-input').value = '';
-      document.getElementById('image-preview').style.display = 'none';
-    }
-
-    document.getElementById('user-input').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') sendMessage();
-    });
-
-    async function generateTitleForSession(id, firstPrompt) {
-      try {
-        const res = await fetch('/api/title', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: firstPrompt })
-        });
-        const data = await res.json();
-        if (data.title && chatSessions[id]) {
-          chatSessions[id].title = data.title;
-          chatSessions[id].autoNamed = true;
-          saveChatSessions();
-          loadChatSessions();
-        }
-      } catch (err) {
-        console.warn("Title generation skipped:", err);
-      }
+    function appendMessage(role, text) {
+      const chatBox = document.getElementById('chat-box');
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${role}`;
+      msgDiv.innerHTML = text;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     async function sendMessage() {
-      if (!activeUser) return;
-      if (rdtPts <= 0) {
-        alert('Insufficient RDTPTS limit reached.');
-        return;
-      }
+      const inputEl = document.getElementById('user-input');
+      const sendBtn = document.getElementById('send-btn');
+      const text = inputEl.value.trim();
 
-      const input = document.getElementById('user-input');
-      const text = input.value.trim();
-      const model = document.getElementById('model-select').value;
-      if (!text && !selectedImageBase64) return;
+      if (!text) return;
 
-      const viewport = document.getElementById('chat-viewport');
-      const activeSession = chatSessions[currentChatId];
-
-      activeSession.messages.push({ role: 'user', text: text, image: selectedImageBase64 || undefined });
-      saveChatSessions();
-      renderMessages();
-
-      if (!activeSession.autoNamed && activeSession.messages.length <= 2) {
-        generateTitleForSession(currentChatId, text);
-      }
-
-      const imageToSend = selectedImageBase64;
-      input.value = '';
-      clearImage();
-
-      const aiDiv = document.createElement('div');
-      aiDiv.className = 'msg ai pulsing';
-      aiDiv.innerHTML = `<div class="msg-header">RDT-AI</div><div>Analyzing request...</div>`;
-      viewport.appendChild(aiDiv);
-      viewport.scrollTop = viewport.scrollHeight;
+      appendMessage('user', text);
+      inputEl.value = '';
+      sendBtn.disabled = true;
 
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            history: activeSession.messages,
-            message: text, 
-            image: imageToSend, 
-            model: model 
+          body: JSON.stringify({
+            userId,
+            message: text,
+            history: chatHistory
           })
         });
 
         const data = await res.json();
-        
-        let calculatedCost = 1;
-        const totalCharLength = text.length + (data.reply ? data.reply.length : 0);
-        if (totalCharLength > 4000) calculatedCost = 4;
-        else if (totalCharLength > 2000) calculatedCost = 3;
-        else if (totalCharLength > 800) calculatedCost = 2;
 
-        rdtPts = Math.max(0, rdtPts - calculatedCost);
-        updatePtsUI();
-
-        activeSession.messages.push({ 
-          role: 'ai', 
-          text: data.reply,
-          thinking: data.thinking
-        });
-        saveChatSessions();
-        renderMessages();
-
+        if (res.ok) {
+          appendMessage('model', data.reply);
+          chatHistory.push({ role: 'user', text });
+          chatHistory.push({ role: 'model', text: data.reply });
+          if (data.remainingPoints !== undefined) {
+            document.getElementById('points-count').innerText = data.remainingPoints;
+          }
+        } else {
+          appendMessage('model', `<span style="color: #ef4444;">Error: ${data.error}</span>`);
+        }
       } catch (err) {
-        aiDiv.classList.remove('pulsing');
-        aiDiv.innerHTML = `<div class="msg-header">RDT-AI</div><div>Execution halted. Key authorization failure or network error.</div>`;
+        appendMessage('model', `<span style="color: #ef4444;">Network or Server Error.</span>`);
+      } finally {
+        sendBtn.disabled = false;
       }
     }
 
-    function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
-    function formatMarkdown(text) {
-      if (!text) return '';
-
-      const codeBlocks = [];
-      let html = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
-        const codeLang = lang.trim() || 'luau';
-        const safeCode = escapeHtml(code.trim());
-        const placeholder = `___CODE_BLOCK_${codeBlocks.length}___`;
-        codeBlocks.push(`<div class="code-wrapper"><span class="code-lang">${codeLang}</span><button class="copy-btn" onclick="copyCode(this)">COPY</button><pre><code>${safeCode}</code></pre></div>`);
-        return placeholder;
-      });
-
-      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-
-      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-      html = html.replace(/`([^`]+)`/g, '<code style="background:var(--bg-main); padding:2px 4px; border:1px solid var(--border-color); font-family:var(--font-mono); font-size:12px;">$1</code>');
-
-      html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
-
-      html = html.replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>');
-      html = html.replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>');
-      html = html.replace(/<\/ul>\s*<ul>/g, '');
-
-      html = html.replace(/\n/g, '<br>');
-
-      codeBlocks.forEach((block, index) => {
-        html = html.replace(`___CODE_BLOCK_${index}___`, block);
-      });
-
-      return html;
-    }
-
-    function copyCode(btn) {
-      const codeBlock = btn.nextElementSibling.querySelector('code');
-      const codeText = codeBlock.innerText || codeBlock.textContent;
-      navigator.clipboard.writeText(codeText);
-      btn.innerText = 'COPIED';
-      setTimeout(() => { btn.innerText = 'COPY'; }, 2000);
-    }
-
-    checkAuth();
+    window.onload = initUser;
   </script>
 </body>
 </html>

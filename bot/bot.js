@@ -9,7 +9,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const commands = [
   new SlashCommandBuilder()
     .setName('generatekey')
-    .setDescription('Generate your unique non-transferable API Key for 25 RDT Points')
+    .setDescription('Generate your API Key for 25 RDT Points')
 ];
 
 const token = (process.env.DISCORD_BOT_TOKEN || '').trim();
@@ -68,7 +68,7 @@ client.on('interactionCreate', async (interaction) => {
 
       if (response.ok) {
         await interaction.editReply({
-          content: `🔑 **Your Unique API Key:** \`${data.apiKey}\`\n🎁 **Bonus:** +25 RDT Points\n\n⚠️ **WARNING:** Please, do not share this key. It is only a one-time key and cannot be generated again.`
+          content: `🔑 **Your API Key:** \`${data.apiKey}\`\n🎁 **Bonus:** +25 RDT Points\n\n⚠️ **WARNING:** Please, do not share this key. It is only one API key and cannot be generated again.`
         });
       } else {
         await interaction.editReply({

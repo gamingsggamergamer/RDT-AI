@@ -147,7 +147,7 @@ app.post('/api/user/verify-key', (req, res) => {
   const keyData = validApiKeys[apiKey];
 
   if (!keyData) {
-    return res.status(400).json({ error: 'Invalid API key. Generate one from our Discord server.' });
+    return res.status(400).json({ error: 'Invalid API Key. Generate one from our Discord server.' });
   }
 
   if (keyData.status === 'used' && keyData.usedBy !== userId) {
@@ -179,6 +179,18 @@ app.post('/api/user/verify-key', (req, res) => {
   });
 });
 
+app.post('/api/user/save-chats', (req, res) => {
+  const { userId, chats } = req.body;
+  if (!userId) return res.status(400).json({ error: 'Missing userId' });
+
+  usersDB = loadJSON(DB_FILE, usersDB);
+  if (usersDB[userId]) {
+    usersDB[userId].chats = chats || [];
+    saveJSON(DB_FILE, usersDB);
+  }
+  res.json({ success: true });
+});
+
 app.post('/api/chat', async (req, res) => {
   try {
     const { history, message, files, userId, model } = req.body;
@@ -186,7 +198,7 @@ app.post('/api/chat', async (req, res) => {
     usersDB = loadJSON(DB_FILE, usersDB);
 
     if (!userId || !usersDB[userId] || !usersDB[userId].authenticated) {
-      return res.status(403).json({ error: 'Access denied. Authenticate with an API key first.' });
+      return res.status(403).json({ error: 'Access denied. Authenticate with an API Key first.' });
     }
 
     if (usersDB[userId].rdtpoints < 1) {

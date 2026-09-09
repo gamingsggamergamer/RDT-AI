@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
@@ -12,13 +13,37 @@ app.use(express.static('public'));
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
+const DB_FILE = path.resolve('users_db.json');
+const KEYS_FILE = path.resolve('valid_keys.json');
+
+function loadJSON(filePath, fallback = {}) {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    }
+  } catch (err) {
+    console.error(`Error reading ${filePath}:`, err);
+  }
+  return fallback;
+}
+
+function saveJSON(filePath, data) {
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.error(`Error saving ${filePath}:`, err);
+  }
+}
+
+let usersDB = loadJSON(DB_FILE, {});
+let validApiKeys = loadJSON(KEYS_FILE, {});
+
 function loadAssets() {
   try {
     const filePath = path.resolve('assets.json');
     if (!fs.existsSync(filePath)) return 'No assets.json file found.';
     const data = fs.readFileSync(filePath, 'utf8');
     const parsedAssets = JSON.parse(data);
-    
     let assetString = 'APPROVED ROBLOX IMAGE IDS:\n';
     for (const [key, value] of Object.entries(parsedAssets)) {
       assetString += `- ${key}: rbxassetid://${value}\n`;
@@ -39,16 +64,14 @@ CRITICAL INSTRUCTIONS & RULES:
    - When generating UI scripts with ImageLabels or ImageButtons, ONLY use the approved Image IDs provided below:
    ${ASSET_IDS}
 
-2. SESSION MEMORY & CONTINUITY:
-   - Always analyze the full provided chat history.
-
-3. SCRIPTING & UI STANDARDS:
+2. SCRIPTING & UI STANDARDS:
    - Always output clean, polished Luau Roblox scripts.
    - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI").
    - DO NOT write any comment lines inside any script.
    - Explain where to place each script in the Explorer hierarchy using clean text in your message.
+   - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow. Always ensure PC & Mobile compatibility.
 
-4. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
+3. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
    - At the very end of EVERY code response, recommend EXACTLY 5 new features:
      
      You should add next: Your features.
@@ -59,76 +82,148 @@ CRITICAL INSTRUCTIONS & RULES:
      * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 5]
 `;
 
+// Discord Bot API Key Endpoint
+app.post('/api/bot/create-key', (req, res) => {
+  const secret = req.headers['x-bot-secret'];
+  if (secret !== process.env.BOT_SECRET_KEY) {
+    return res.status(403).json({ error: 'Unauthorized bot access.' });
+  }
+
+  const { discordId, points } = req.body;
+  if (!discordId) return res.status(400).json({ error: 'Missing discordId' });
+
+  validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
+
+  const generatedKey = 'RDT-' + crypto.randomBytes(8).toString('hex').toUpperCase();
+
+  validApiKeys[generatedKey] = {
+    points: points || 25,
+    status: 'unused',
+    discordId: discordId,
+    createdAt: new Date().toISOString()
+  };
+
+  saveJSON(KEYS_FILE, validApiKeys);
+
+  res.json({ success: true, apiKey: generatedKey });
+});
+
+// User Initialization (50 starting points, infinite max cap)
+app.post('/api/user/init', (req, res) => {
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'Missing userId' });
+
+  if (!usersDB[userId]) {
+    usersDB[userId] = {
+      rdtpoints: 50,
+      authenticated: false,
+      lastKeyUsed: null
+    };
+    saveJSON(DB_FILE, usersDB);
+  }
+
+  res.json({
+    rdtpoints: usersDB[userId].rdtpoints,
+    authenticated: usersDB[userId].authenticated
+  });
+});
+
+// Key Verification Endpoint
+app.post('/api/user/verify-key', (req, res) => {
+  const { userId, apiKey } = req.body;
+  if (!userId || !apiKey) return res.status(400).json({ error: 'Missing userId or apiKey' });
+
+  validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
+  const keyData = validApiKeys[apiKey];
+
+  if (!keyData) {
+    return res.status(400).json({ error: 'Invalid API key. Generate one from our Discord server.' });
+  }
+
+  if (keyData.status === 'used') {
+    return res.status(400).json({ error: 'This API Key has already been redeemed.' });
+  }
+
+  if (!usersDB[userId]) {
+    usersDB[userId] = { rdtpoints: 50, authenticated: false };
+  }
+
+  const bonusPoints = keyData.points || 25;
+  usersDB[userId].rdtpoints += bonusPoints;
+  usersDB[userId].authenticated = true;
+  usersDB[userId].lastKeyUsed = apiKey;
+
+  keyData.status = 'used';
+  keyData.usedBy = userId;
+
+  saveJSON(DB_FILE, usersDB);
+  saveJSON(KEYS_FILE, validApiKeys);
+
+  res.json({
+    success: true,
+    rdtpoints: usersDB[userId].rdtpoints,
+    authenticated: true
+  });
+});
+
+// Chat AI Endpoint
 app.post('/api/chat', async (req, res) => {
   try {
-    const { history, message, image } = req.body;
+    const { history, message, image, userId } = req.body;
+
+    if (!userId || !usersDB[userId] || !usersDB[userId].authenticated) {
+      return res.status(403).json({ error: 'Access denied. Authenticate with a Discord API key first.' });
+    }
+
+    if (usersDB[userId].rdtpoints < 1) {
+      return res.status(400).json({ error: 'Insufficient RDT Points.' });
+    }
+
     const formattedContents = [];
 
-    // Parse History
-    if (history && Array.isArray(history) && history.length > 0) {
+    if (history && Array.isArray(history)) {
       history.forEach(msg => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
-
         if (msg.text) parts.push({ text: msg.text });
         if (msg.image) {
           const base64Data = msg.image.split(',')[1] || msg.image;
-          parts.push({
-            inlineData: { mimeType: 'image/png', data: base64Data }
-          });
+          parts.push({ inlineData: { mimeType: 'image/png', data: base64Data } });
         }
-
-        if (parts.length > 0) {
-          formattedContents.push({ role, parts });
-        }
+        if (parts.length > 0) formattedContents.push({ role, parts });
       });
     }
 
-    // Append current prompt
     const currentParts = [];
     if (message) currentParts.push({ text: message });
     if (image) {
       const base64Data = image.split(',')[1] || image;
-      currentParts.push({
-        inlineData: { mimeType: 'image/png', data: base64Data }
-      });
+      currentParts.push({ inlineData: { mimeType: 'image/png', data: base64Data } });
     }
 
     if (currentParts.length > 0) {
       formattedContents.push({ role: 'user', parts: currentParts });
     }
 
-    // CRITICAL: Ensure the payload doesn't end with a 'model' role
     if (formattedContents.length > 0 && formattedContents[formattedContents.length - 1].role === 'model') {
       formattedContents.pop();
     }
 
-    if (formattedContents.length === 0) {
-      return res.status(400).json({ error: 'No prompt text or image provided.' });
-    }
-
-    // gemini-3.6-flash API Call
     const response = await ai.models.generateContent({
       model: 'gemini-3.6-flash',
       contents: formattedContents,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION
-      }
+      config: { systemInstruction: SYSTEM_INSTRUCTION }
     });
 
-    // Safely parse text specifically for gemini-3.6-flash response structure
-    let replyText = response.text;
-    
-    if (!replyText && response.candidates?.[0]?.content?.parts) {
-      replyText = response.candidates[0].content.parts.map(p => p.text).filter(Boolean).join('');
-    }
+    let replyText = response.text || response.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
 
-    if (!replyText) {
-      console.log('Gemini 3.6 Flash Debug Output:', JSON.stringify(response, null, 2));
-      replyText = 'Error: Received blank response candidate.';
-    }
+    usersDB[userId].rdtpoints -= 1;
+    saveJSON(DB_FILE, usersDB);
 
-    res.json({ reply: replyText });
+    res.json({
+      reply: replyText,
+      remainingPoints: usersDB[userId].rdtpoints
+    });
 
   } catch (error) {
     console.error('API Error:', error);

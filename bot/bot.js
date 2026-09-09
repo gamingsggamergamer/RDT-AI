@@ -9,10 +9,11 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const commands = [
   new SlashCommandBuilder()
     .setName('generatekey')
-    .setDescription('Generate an API Key for 25 RDT Points on the website')
+    .setDescription('Generate your unique non-transferable API Key for 25 RDT Points')
 ];
 
-const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN);
+const token = (process.env.DISCORD_BOT_TOKEN || '').trim();
+const rest = new REST({ version: '10' }).setToken(token);
 
 async function registerCommands() {
   try {
@@ -38,6 +39,15 @@ client.on('interactionCreate', async (interaction) => {
   if (interaction.commandName === 'generatekey') {
     await interaction.deferReply({ ephemeral: true });
 
+    const accountAgeMs = Date.now() - interaction.user.createdTimestamp;
+    const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+
+    if (accountAgeMs < ninetyDaysMs) {
+      return interaction.editReply({
+        content: '❌ **Access Denied:** Your Discord account must be at least 3 months (90 days) old to generate an API Key.'
+      });
+    }
+
     try {
       const serverUrl = process.env.SERVER_URL || 'http://localhost:3000';
       const cleanServerUrl = serverUrl.replace(/\/+$/, '');
@@ -58,26 +68,26 @@ client.on('interactionCreate', async (interaction) => {
 
       if (response.ok) {
         await interaction.editReply({
-          content: `Your API Key generated successfully!\n\n**Key:** \`${data.apiKey}\`\n**Points:** 25 RDT Points\n\nPaste this key into the website overlay to gain access!`
+          content: `🔑 **Your Unique API Key:** \`${data.apiKey}\`\n🎁 **Bonus:** +25 RDT Points\n\n⚠️ **WARNING:** Please, do not share this key. It is only a one-time key and cannot be generated again.`
         });
       } else {
         await interaction.editReply({
-          content: `Failed to generate key: ${data.error || 'Server error.'}`
+          content: `❌ ${data.error || 'Server error occurred while generating key.'}`
         });
       }
     } catch (err) {
       console.error('[BOT] Connection Error:', err);
       await interaction.editReply({
-        content: 'Error connecting to the website server. Ensure server.js is running.'
+        content: '❌ Error connecting to the website server. Please ensure server.js is active.'
       });
     }
   }
 });
 
-if (!process.env.DISCORD_BOT_TOKEN) {
+if (!token) {
   console.error('[BOT] ERROR: DISCORD_BOT_TOKEN environment variable is missing!');
 } else {
-  client.login(process.env.DISCORD_BOT_TOKEN).catch(err => {
+  client.login(token).catch(err => {
     console.error('[BOT] Failed to log in to Discord:', err.message);
   });
 }

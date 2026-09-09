@@ -8,7 +8,7 @@ import { GoogleGenAI } from '@google/genai';
 dotenv.config();
 
 const app = express();
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({ limit: '100mb' }));
 app.use(express.static('public'));
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -68,10 +68,10 @@ CRITICAL INSTRUCTIONS & RULES:
    - Always output clean, polished Luau Roblox scripts.
    - Name scripts and UI objects like a professional coder (e.g., "ShopUI", "UpgradeUI").
    - DO NOT write any comment lines inside any script.
-   - Explain where to place each script in the Explorer hierarchy using clean text in your message.
+   - Explain where to place each script in the Explorer hierarchy using clean text.
    - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow. Always ensure PC & Mobile compatibility.
 
-3. DYNAMIC & NATURAL FEATURE RECOMMENDATIONS:
+3. DYNAMIC FEATURE RECOMMENDATIONS:
    - At the very end of EVERY code response, recommend EXACTLY 5 new features:
      
      You should add next: Your features.
@@ -82,7 +82,6 @@ CRITICAL INSTRUCTIONS & RULES:
      * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 5]
 `;
 
-// Discord Bot API Key Endpoint
 app.post('/api/bot/create-key', (req, res) => {
   const secret = req.headers['x-bot-secret'];
   if (secret !== process.env.BOT_SECRET_KEY) {
@@ -93,6 +92,11 @@ app.post('/api/bot/create-key', (req, res) => {
   if (!discordId) return res.status(400).json({ error: 'Missing discordId' });
 
   validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
+
+  const existingKey = Object.values(validApiKeys).find(k => k.discordId === discordId);
+  if (existingKey) {
+    return res.status(400).json({ error: 'You have already generated an API Key! Keys are strictly limited to one per user.' });
+  }
 
   const generatedKey = 'RDT-' + crypto.randomBytes(8).toString('hex').toUpperCase();
 
@@ -108,53 +112,61 @@ app.post('/api/bot/create-key', (req, res) => {
   res.json({ success: true, apiKey: generatedKey });
 });
 
-// User Initialization (50 starting points, infinite max cap)
 app.post('/api/user/init', (req, res) => {
   const { userId } = req.body;
   if (!userId) return res.status(400).json({ error: 'Missing userId' });
 
+  usersDB = loadJSON(DB_FILE, usersDB);
+
   if (!usersDB[userId]) {
     usersDB[userId] = {
       rdtpoints: 50,
+      totalUsage: 0,
       authenticated: false,
-      lastKeyUsed: null
+      lastKeyUsed: null,
+      chats: []
     };
     saveJSON(DB_FILE, usersDB);
   }
 
   res.json({
     rdtpoints: usersDB[userId].rdtpoints,
-    authenticated: usersDB[userId].authenticated
+    totalUsage: usersDB[userId].totalUsage || 0,
+    authenticated: usersDB[userId].authenticated,
+    chats: usersDB[userId].chats || []
   });
 });
 
-// Key Verification Endpoint
 app.post('/api/user/verify-key', (req, res) => {
   const { userId, apiKey } = req.body;
   if (!userId || !apiKey) return res.status(400).json({ error: 'Missing userId or apiKey' });
 
   validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
+  usersDB = loadJSON(DB_FILE, usersDB);
+
   const keyData = validApiKeys[apiKey];
 
   if (!keyData) {
     return res.status(400).json({ error: 'Invalid API key. Generate one from our Discord server.' });
   }
 
-  if (keyData.status === 'used') {
-    return res.status(400).json({ error: 'This API Key has already been redeemed.' });
+  if (keyData.status === 'used' && keyData.usedBy !== userId) {
+    return res.status(400).json({ error: 'This API Key has already been redeemed by another account.' });
   }
 
   if (!usersDB[userId]) {
-    usersDB[userId] = { rdtpoints: 50, authenticated: false };
+    usersDB[userId] = { rdtpoints: 50, totalUsage: 0, authenticated: false, chats: [] };
   }
 
-  const bonusPoints = keyData.points || 25;
-  usersDB[userId].rdtpoints += bonusPoints;
+  if (keyData.status === 'unused') {
+    const bonusPoints = keyData.points || 25;
+    usersDB[userId].rdtpoints += bonusPoints;
+    keyData.status = 'used';
+    keyData.usedBy = userId;
+  }
+
   usersDB[userId].authenticated = true;
   usersDB[userId].lastKeyUsed = apiKey;
-
-  keyData.status = 'used';
-  keyData.usedBy = userId;
 
   saveJSON(DB_FILE, usersDB);
   saveJSON(KEYS_FILE, validApiKeys);
@@ -162,21 +174,23 @@ app.post('/api/user/verify-key', (req, res) => {
   res.json({
     success: true,
     rdtpoints: usersDB[userId].rdtpoints,
+    totalUsage: usersDB[userId].totalUsage || 0,
     authenticated: true
   });
 });
 
-// Chat AI Endpoint
 app.post('/api/chat', async (req, res) => {
   try {
-    const { history, message, image, userId } = req.body;
+    const { history, message, files, userId, model } = req.body;
+
+    usersDB = loadJSON(DB_FILE, usersDB);
 
     if (!userId || !usersDB[userId] || !usersDB[userId].authenticated) {
-      return res.status(403).json({ error: 'Access denied. Authenticate with a Discord API key first.' });
+      return res.status(403).json({ error: 'Access denied. Authenticate with an API key first.' });
     }
 
     if (usersDB[userId].rdtpoints < 1) {
-      return res.status(400).json({ error: 'Insufficient RDT Points.' });
+      return res.status(400).json({ error: 'Insufficient RDT Points. Generate bonus keys in Discord!' });
     }
 
     const formattedContents = [];
@@ -186,9 +200,11 @@ app.post('/api/chat', async (req, res) => {
         const role = msg.role === 'user' ? 'user' : 'model';
         const parts = [];
         if (msg.text) parts.push({ text: msg.text });
-        if (msg.image) {
-          const base64Data = msg.image.split(',')[1] || msg.image;
-          parts.push({ inlineData: { mimeType: 'image/png', data: base64Data } });
+        if (msg.files && Array.isArray(msg.files)) {
+          msg.files.forEach(f => {
+            const base64Data = f.data.split(',')[1] || f.data;
+            parts.push({ inlineData: { mimeType: f.type || 'image/png', data: base64Data } });
+          });
         }
         if (parts.length > 0) formattedContents.push({ role, parts });
       });
@@ -196,9 +212,11 @@ app.post('/api/chat', async (req, res) => {
 
     const currentParts = [];
     if (message) currentParts.push({ text: message });
-    if (image) {
-      const base64Data = image.split(',')[1] || image;
-      currentParts.push({ inlineData: { mimeType: 'image/png', data: base64Data } });
+    if (files && Array.isArray(files)) {
+      files.forEach(f => {
+        const base64Data = f.data.split(',')[1] || f.data;
+        currentParts.push({ inlineData: { mimeType: f.type || 'image/png', data: base64Data } });
+      });
     }
 
     if (currentParts.length > 0) {
@@ -209,8 +227,10 @@ app.post('/api/chat', async (req, res) => {
       formattedContents.pop();
     }
 
+    const targetModel = model || 'gemini-3.6-flash';
+
     const response = await ai.models.generateContent({
-      model: 'gemini-3.6-flash',
+      model: targetModel,
       contents: formattedContents,
       config: { systemInstruction: SYSTEM_INSTRUCTION }
     });
@@ -218,11 +238,13 @@ app.post('/api/chat', async (req, res) => {
     let replyText = response.text || response.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
 
     usersDB[userId].rdtpoints -= 1;
+    usersDB[userId].totalUsage = (usersDB[userId].totalUsage || 0) + 1;
     saveJSON(DB_FILE, usersDB);
 
     res.json({
       reply: replyText,
-      remainingPoints: usersDB[userId].rdtpoints
+      remainingPoints: usersDB[userId].rdtpoints,
+      totalUsage: usersDB[userId].totalUsage
     });
 
   } catch (error) {

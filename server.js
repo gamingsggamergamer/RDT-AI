@@ -4,16 +4,20 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import fetch from 'node-fetch';
+import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const ROOT = process.cwd();
-const PUBLIC_DIR = path.join(ROOT, 'Public');
-const USERS_FILE = path.join(ROOT, 'users.json');
+const PUBLIC_DIR = path.join(__dirname, 'Public');
+const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
+const USERS_FILE = path.join(__dirname, 'users.json');
 
 const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
@@ -31,8 +35,6 @@ app.use(express.json({
     limit: '20mb'
 }));
 
-app.use(express.static(PUBLIC_DIR));
-
 let usersDB = {};
 
 function loadUsers() {
@@ -42,10 +44,18 @@ function loadUsers() {
             return;
         }
 
-        const raw = fs.readFileSync(USERS_FILE, 'utf8');
+        const raw = fs.readFileSync(
+            USERS_FILE,
+            'utf8'
+        );
+
         usersDB = JSON.parse(raw || '{}');
     } catch (error) {
-        console.error('Failed to load users:', error);
+        console.error(
+            'Failed to load users:',
+            error
+        );
+
         usersDB = {};
     }
 }
@@ -58,7 +68,10 @@ function saveUsers() {
             'utf8'
         );
     } catch (error) {
-        console.error('Failed to save users:', error);
+        console.error(
+            'Failed to save users:',
+            error
+        );
     }
 }
 
@@ -67,12 +80,23 @@ function generateUserId() {
 }
 
 function generateApiKey() {
-    return 'rdt_' + crypto.randomBytes(32).toString('hex');
+    return (
+        'rdt_' +
+        crypto.randomBytes(32).toString('hex')
+    );
 }
 
-function roundNumber(value, decimals = 2) {
-    const multiplier = 10 ** decimals;
-    return Math.round((value + Number.EPSILON) * multiplier) / multiplier;
+function roundNumber(
+    value,
+    decimals = 2
+) {
+    const multiplier =
+        10 ** decimals;
+
+    return Math.round(
+        (value + Number.EPSILON) *
+        multiplier
+    ) / multiplier;
 }
 
 function normalizeEffort(effort) {
@@ -89,19 +113,14 @@ function normalizeEffort(effort) {
 }
 
 function getModelName(model) {
-    if (model === 'stealth/space-bunny-alpha') {
+    if (
+        model ===
+        'stealth/space-bunny-alpha'
+    ) {
         return 'Space Bunny';
     }
 
     return 'Gemini';
-}
-
-function getModelProvider(model) {
-    if (model === 'stealth/space-bunny-alpha') {
-        return 'openrouter';
-    }
-
-    return 'google';
 }
 
 function getSystemPrompt() {
@@ -144,11 +163,17 @@ function extractGeminiText(response) {
         return '';
     }
 
-    if (typeof response.text === 'string') {
+    if (
+        typeof response.text ===
+        'string'
+    ) {
         return response.text;
     }
 
-    if (typeof response.text === 'function') {
+    if (
+        typeof response.text ===
+        'function'
+    ) {
         try {
             return response.text();
         } catch {
@@ -156,10 +181,16 @@ function extractGeminiText(response) {
     }
 
     if (response.candidates?.length) {
-        const parts = response.candidates[0]?.content?.parts || [];
+        const parts =
+            response.candidates[0]
+                ?.content
+                ?.parts || [];
 
         return parts
-            .map(part => part?.text || '')
+            .map(
+                part =>
+                    part?.text || ''
+            )
             .join('');
     }
 
@@ -172,26 +203,36 @@ async function askGemini({
     effort
 }) {
     if (!googleAI) {
-        throw new Error('GOOGLE_API_KEY is not configured.');
+        throw new Error(
+            'GOOGLE_API_KEY is not configured.'
+        );
     }
 
-    const validEffort = normalizeEffort(effort);
+    const validEffort =
+        normalizeEffort(effort);
 
     const contents = [];
 
     if (Array.isArray(history)) {
-        for (const item of history) {
-            if (!item || !item.role || typeof item.text !== 'string') {
+        for (
+            const item of history
+        ) {
+            if (
+                !item ||
+                !item.role ||
+                typeof item.text !==
+                    'string'
+            ) {
                 continue;
             }
 
-            const role =
-                item.role === 'assistant'
-                    ? 'model'
-                    : 'user';
-
             contents.push({
-                role,
+                role:
+                    item.role ===
+                    'assistant'
+                        ? 'model'
+                        : 'user',
+
                 parts: [
                     {
                         text: item.text
@@ -203,6 +244,7 @@ async function askGemini({
 
     contents.push({
         role: 'user',
+
         parts: [
             {
                 text: message
@@ -210,21 +252,31 @@ async function askGemini({
         ]
     });
 
-    const response = await googleAI.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents,
-        config: {
-            systemInstruction: getSystemPrompt(),
-            thinkingConfig: {
-                thinkingLevel: validEffort
-            }
-        }
-    });
+    const response =
+        await googleAI.models.generateContent({
+            model:
+                'gemini-3.6-flash',
 
-    const text = extractGeminiText(response);
+            contents,
+
+            config: {
+                systemInstruction:
+                    getSystemPrompt(),
+
+                thinkingConfig: {
+                    thinkingLevel:
+                        validEffort
+                }
+            }
+        });
+
+    const text =
+        extractGeminiText(response);
 
     if (!text.trim()) {
-        throw new Error('Gemini returned an empty response.');
+        throw new Error(
+            'Gemini returned an empty response.'
+        );
     }
 
     return text;
@@ -235,27 +287,39 @@ async function askSpaceBunny({
     history
 }) {
     if (!OPENROUTER_API_KEY) {
-        throw new Error('OPENROUTER_API_KEY is not configured.');
+        throw new Error(
+            'OPENROUTER_API_KEY is not configured.'
+        );
     }
 
     const messages = [
         {
             role: 'system',
-            content: getSystemPrompt()
+            content:
+                getSystemPrompt()
         }
     ];
 
     if (Array.isArray(history)) {
-        for (const item of history) {
-            if (!item || !item.role || typeof item.text !== 'string') {
+        for (
+            const item of history
+        ) {
+            if (
+                !item ||
+                !item.role ||
+                typeof item.text !==
+                    'string'
+            ) {
                 continue;
             }
 
             messages.push({
                 role:
-                    item.role === 'assistant'
+                    item.role ===
+                    'assistant'
                         ? 'assistant'
                         : 'user',
+
                 content: item.text
             });
         }
@@ -266,27 +330,40 @@ async function askSpaceBunny({
         content: message
     });
 
-    const response = await fetch(
-        'https://openrouter.ai/api/v1/chat/completions',
-        {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-                'Content-Type': 'application/json',
-                'HTTP-Referer': 'https://rdt-ai.com',
-                'X-Title': 'RDT-AI'
-            },
-            body: JSON.stringify({
-                model: 'stealth/space-bunny-alpha',
-                messages
-            })
-        }
-    );
+    const response =
+        await fetch(
+            'https://openrouter.ai/api/v1/chat/completions',
+            {
+                method: 'POST',
+
+                headers: {
+                    'Authorization':
+                        `Bearer ${OPENROUTER_API_KEY}`,
+
+                    'Content-Type':
+                        'application/json',
+
+                    'HTTP-Referer':
+                        'https://rdt-ai.com',
+
+                    'X-Title':
+                        'RDT-AI'
+                },
+
+                body: JSON.stringify({
+                    model:
+                        'stealth/space-bunny-alpha',
+
+                    messages
+                })
+            }
+        );
 
     let data;
 
     try {
-        data = await response.json();
+        data =
+            await response.json();
     } catch {
         throw new Error(
             `Space Bunny returned HTTP ${response.status}.`
@@ -305,453 +382,846 @@ async function askSpaceBunny({
     }
 
     const text =
-        data?.choices?.[0]?.message?.content ||
-        '';
+        data
+            ?.choices
+            ?.[0]
+            ?.message
+            ?.content || '';
 
     if (!text.trim()) {
-        throw new Error('Space Bunny returned an empty response.');
+        throw new Error(
+            'Space Bunny returned an empty response.'
+        );
     }
 
     return text;
 }
 
-function calculateCharge(elapsedSeconds) {
-    const rawCharge =
-        (elapsedSeconds / 60) * POINTS_PER_MINUTE;
+function calculateCharge(
+    elapsedSeconds
+) {
+    const charge =
+        (
+            elapsedSeconds /
+            60
+        ) *
+        POINTS_PER_MINUTE;
 
-    return roundNumber(rawCharge, 2);
+    return roundNumber(
+        charge,
+        2
+    );
 }
 
 loadUsers();
 
+/*
+    Website
+*/
+
 app.get('/', (req, res) => {
+    if (!fs.existsSync(INDEX_FILE)) {
+        return res
+            .status(500)
+            .send(
+                'RDT-AI error: Public/index.html was not found.'
+            );
+    }
+
     res.sendFile(
-        path.join(PUBLIC_DIR, 'index.html')
+        INDEX_FILE
     );
 });
 
-app.post('/api/user/init', (req, res) => {
-    try {
-        const userId = generateUserId();
+app.use(
+    express.static(
+        PUBLIC_DIR
+    )
+);
 
-        usersDB[userId] = {
-            userId,
-            apiKey: null,
-            authenticated: false,
-            points: 0,
-            totalUsage: 0,
-            totalUsageSeconds: 0,
-            createdAt: Date.now()
-        };
+/*
+    User initialization
+*/
 
-        saveUsers();
+app.post(
+    '/api/user/init',
+    (req, res) => {
+        try {
+            const userId =
+                generateUserId();
 
-        res.json({
-            success: true,
-            userId,
-            points: 0,
-            totalUsage: 0,
-            totalUsageSeconds: 0
-        });
-    } catch (error) {
-        console.error(error);
+            usersDB[userId] = {
+                userId,
+                apiKey: null,
+                authenticated:
+                    false,
 
-        res.status(500).json({
-            success: false,
-            error: 'Failed to initialize user.'
-        });
+                points: 0,
+
+                totalUsage: 0,
+
+                totalUsageSeconds:
+                    0,
+
+                createdAt:
+                    Date.now()
+            };
+
+            saveUsers();
+
+            res.json({
+                success: true,
+                userId,
+
+                points: 0,
+
+                totalUsage: 0,
+
+                totalUsageSeconds:
+                    0
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+
+                error:
+                    'Failed to initialize user.'
+            });
+        }
     }
-});
+);
 
-app.post('/api/user/verify-key', (req, res) => {
-    try {
-        const {
-            userId,
-            apiKey
-        } = req.body || {};
+/*
+    API key verification
+*/
 
-        if (!userId || !apiKey) {
-            return res.status(400).json({
-                success: false,
-                error: 'User ID and API key are required.'
-            });
-        }
+app.post(
+    '/api/user/verify-key',
+    (req, res) => {
+        try {
+            const {
+                userId,
+                apiKey
+            } = req.body || {};
 
-        const user = usersDB[userId];
+            if (
+                !userId ||
+                !apiKey
+            ) {
+                return res
+                    .status(400)
+                    .json({
+                        success: false,
 
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                error: 'User was not found.'
-            });
-        }
+                        error:
+                            'User ID and API key are required.'
+                    });
+            }
 
-        const matchingUserId = Object.keys(usersDB).find(
-            id => usersDB[id]?.apiKey === apiKey
-        );
+            const user =
+                usersDB[userId];
 
-        if (!matchingUserId) {
-            return res.status(401).json({
-                success: false,
-                error: 'Invalid API key.'
-            });
-        }
+            if (!user) {
+                return res
+                    .status(404)
+                    .json({
+                        success: false,
 
-        const storedUser = usersDB[matchingUserId];
+                        error:
+                            'User was not found.'
+                    });
+            }
 
-        if (matchingUserId !== userId) {
-            delete usersDB[userId];
+            const matchingUserId =
+                Object.keys(
+                    usersDB
+                ).find(
+                    id =>
+                        usersDB[id]
+                            ?.apiKey ===
+                        apiKey
+                );
 
-            storedUser.userId = matchingUserId;
+            if (
+                !matchingUserId
+            ) {
+                return res
+                    .status(401)
+                    .json({
+                        success: false,
+
+                        error:
+                            'Invalid API key.'
+                    });
+            }
+
+            const storedUser =
+                usersDB[
+                    matchingUserId
+                ];
+
+            if (
+                matchingUserId !==
+                userId
+            ) {
+                delete usersDB[userId];
+
+                storedUser.userId =
+                    matchingUserId;
+
+                saveUsers();
+
+                return res.json({
+                    success: true,
+
+                    userId:
+                        matchingUserId,
+
+                    points:
+                        Number(
+                            storedUser.points ||
+                            0
+                        ),
+
+                    totalUsage:
+                        Number(
+                            storedUser.totalUsage ||
+                            0
+                        ),
+
+                    totalUsageSeconds:
+                        Number(
+                            storedUser
+                                .totalUsageSeconds ||
+                            0
+                        ),
+
+                    authenticated:
+                        true
+                });
+            }
+
+            storedUser.authenticated =
+                true;
 
             saveUsers();
 
             return res.json({
                 success: true,
-                userId: matchingUserId,
-                points: Number(storedUser.points || 0),
-                totalUsage: Number(storedUser.totalUsage || 0),
-                totalUsageSeconds: Number(
-                    storedUser.totalUsageSeconds || 0
-                ),
-                authenticated: true
+
+                userId,
+
+                points:
+                    Number(
+                        storedUser.points ||
+                        0
+                    ),
+
+                totalUsage:
+                    Number(
+                        storedUser.totalUsage ||
+                        0
+                    ),
+
+                totalUsageSeconds:
+                    Number(
+                        storedUser
+                            .totalUsageSeconds ||
+                        0
+                    ),
+
+                authenticated:
+                    true
             });
-        }
+        } catch (error) {
+            console.error(error);
 
-        storedUser.authenticated = true;
-
-        saveUsers();
-
-        return res.json({
-            success: true,
-            userId,
-            points: Number(storedUser.points || 0),
-            totalUsage: Number(storedUser.totalUsage || 0),
-            totalUsageSeconds: Number(
-                storedUser.totalUsageSeconds || 0
-            ),
-            authenticated: true
-        });
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            error: 'Failed to verify API key.'
-        });
-    }
-});
-
-app.post('/api/user/link-key', (req, res) => {
-    try {
-        const {
-            userId,
-            apiKey
-        } = req.body || {};
-
-        if (!userId || !apiKey) {
-            return res.status(400).json({
+            res.status(500).json({
                 success: false,
-                error: 'User ID and API key are required.'
+
+                error:
+                    'Failed to verify API key.'
             });
         }
+    }
+);
 
-        if (!usersDB[userId]) {
+/*
+    Link API key
+*/
+
+app.post(
+    '/api/user/link-key',
+    (req, res) => {
+        try {
+            const {
+                userId,
+                apiKey
+            } = req.body || {};
+
+            if (
+                !userId ||
+                !apiKey
+            ) {
+                return res
+                    .status(400)
+                    .json({
+                        success: false,
+
+                        error:
+                            'User ID and API key are required.'
+                    });
+            }
+
+            if (
+                !usersDB[userId]
+            ) {
+                usersDB[userId] = {
+                    userId,
+
+                    apiKey,
+
+                    authenticated:
+                        true,
+
+                    points: 0,
+
+                    totalUsage: 0,
+
+                    totalUsageSeconds:
+                        0,
+
+                    createdAt:
+                        Date.now()
+                };
+            } else {
+                usersDB[userId]
+                    .apiKey =
+                    apiKey;
+
+                usersDB[userId]
+                    .authenticated =
+                    true;
+            }
+
+            saveUsers();
+
+            res.json({
+                success: true,
+
+                points:
+                    Number(
+                        usersDB[userId]
+                            .points ||
+                        0
+                    ),
+
+                totalUsage:
+                    Number(
+                        usersDB[userId]
+                            .totalUsage ||
+                        0
+                    ),
+
+                totalUsageSeconds:
+                    Number(
+                        usersDB[userId]
+                            .totalUsageSeconds ||
+                        0
+                    )
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+
+                error:
+                    'Failed to link API key.'
+            });
+        }
+    }
+);
+
+/*
+    Discord bot API
+*/
+
+app.post(
+    '/api/bot/create-key',
+    (req, res) => {
+        try {
+            const {
+                secret,
+                discordUserId,
+                points
+            } = req.body || {};
+
+            if (
+                !BOT_SECRET_KEY ||
+                secret !==
+                    BOT_SECRET_KEY
+            ) {
+                return res
+                    .status(401)
+                    .json({
+                        success: false,
+
+                        error:
+                            'Unauthorized.'
+                    });
+            }
+
+            if (!discordUserId) {
+                return res
+                    .status(400)
+                    .json({
+                        success: false,
+
+                        error:
+                            'Discord user ID is required.'
+                    });
+            }
+
+            const existingUserId =
+                Object.keys(
+                    usersDB
+                ).find(
+                    id =>
+                        usersDB[id]
+                            ?.discordUserId ===
+                        discordUserId
+                );
+
+            if (
+                existingUserId
+            ) {
+                const existingUser =
+                    usersDB[
+                        existingUserId
+                    ];
+
+                return res.json({
+                    success: true,
+
+                    userId:
+                        existingUserId,
+
+                    apiKey:
+                        existingUser.apiKey,
+
+                    points:
+                        Number(
+                            existingUser.points ||
+                            0
+                        )
+                });
+            }
+
+            const userId =
+                generateUserId();
+
+            const apiKey =
+                generateApiKey();
+
             usersDB[userId] = {
                 userId,
+
+                discordUserId,
+
                 apiKey,
-                authenticated: true,
-                points: 0,
+
+                authenticated:
+                    true,
+
+                points:
+                    Number(
+                        points || 0
+                    ),
+
                 totalUsage: 0,
-                totalUsageSeconds: 0,
-                createdAt: Date.now()
+
+                totalUsageSeconds:
+                    0,
+
+                createdAt:
+                    Date.now()
             };
-        } else {
-            usersDB[userId].apiKey = apiKey;
-            usersDB[userId].authenticated = true;
-        }
 
-        saveUsers();
+            saveUsers();
 
-        res.json({
-            success: true,
-            points: Number(usersDB[userId].points || 0),
-            totalUsage: Number(usersDB[userId].totalUsage || 0),
-            totalUsageSeconds: Number(
-                usersDB[userId].totalUsageSeconds || 0
-            )
-        });
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            error: 'Failed to link API key.'
-        });
-    }
-});
-
-app.post('/api/bot/create-key', (req, res) => {
-    try {
-        const {
-            secret,
-            discordUserId,
-            points
-        } = req.body || {};
-
-        if (!BOT_SECRET_KEY || secret !== BOT_SECRET_KEY) {
-            return res.status(401).json({
-                success: false,
-                error: 'Unauthorized.'
-            });
-        }
-
-        if (!discordUserId) {
-            return res.status(400).json({
-                success: false,
-                error: 'Discord user ID is required.'
-            });
-        }
-
-        const existingUserId = Object.keys(usersDB).find(
-            id =>
-                usersDB[id]?.discordUserId === discordUserId
-        );
-
-        if (existingUserId) {
-            const existingUser = usersDB[existingUserId];
-
-            return res.json({
+            res.json({
                 success: true,
-                userId: existingUserId,
-                apiKey: existingUser.apiKey,
-                points: Number(existingUser.points || 0)
+
+                userId,
+
+                apiKey,
+
+                points:
+                    Number(
+                        points || 0
+                    )
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+
+                error:
+                    'Failed to create API key.'
             });
         }
-
-        const userId = generateUserId();
-        const apiKey = generateApiKey();
-
-        usersDB[userId] = {
-            userId,
-            discordUserId,
-            apiKey,
-            authenticated: true,
-            points: Number(points || 0),
-            totalUsage: 0,
-            totalUsageSeconds: 0,
-            createdAt: Date.now()
-        };
-
-        saveUsers();
-
-        res.json({
-            success: true,
-            userId,
-            apiKey,
-            points: Number(points || 0)
-        });
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            error: 'Failed to create API key.'
-        });
     }
-});
+);
 
-app.post('/api/chat', async (req, res) => {
-    const serverStartedAt = process.hrtime.bigint();
+/*
+    Chat
+*/
 
-    try {
-        const {
-            userId,
-            message,
-            history,
-            model,
-            effort,
-            search
-        } = req.body || {};
+app.post(
+    '/api/chat',
+    async (req, res) => {
+        const serverStartedAt =
+            process.hrtime.bigint();
 
-        if (!userId) {
-            return res.status(401).json({
-                success: false,
-                error: 'User ID is required.'
-            });
-        }
-
-        const user = usersDB[userId];
-
-        if (!user) {
-            return res.status(401).json({
-                success: false,
-                error: 'User session was not found.'
-            });
-        }
-
-        if (!user.authenticated) {
-            return res.status(401).json({
-                success: false,
-                error: 'Authentication required.'
-            });
-        }
-
-        if (!message || typeof message !== 'string') {
-            return res.status(400).json({
-                success: false,
-                error: 'Message is required.'
-            });
-        }
-
-        const currentPoints = Number(user.points || 0);
-
-        if (currentPoints <= 0) {
-            return res.status(402).json({
-                success: false,
-                error: 'You do not have enough points.',
-                remainingPoints: currentPoints
-            });
-        }
-
-        const selectedModel =
-            model === 'stealth/space-bunny-alpha'
-                ? 'stealth/space-bunny-alpha'
-                : 'gemini-3.6-flash';
-
-        const selectedModelName =
-            getModelName(selectedModel);
-
-        const selectedProvider =
-            getModelProvider(selectedModel);
-
-        const selectedEffort =
-            normalizeEffort(effort);
-
-        let reply;
-
-        if (selectedProvider === 'openrouter') {
-            reply = await askSpaceBunny({
-                message,
-                history
-            });
-        } else {
-            reply = await askGemini({
+        try {
+            const {
+                userId,
                 message,
                 history,
-                effort: selectedEffort
+                model,
+                effort,
+                search
+            } = req.body || {};
+
+            if (!userId) {
+                return res
+                    .status(401)
+                    .json({
+                        success: false,
+
+                        error:
+                            'User ID is required.'
+                    });
+            }
+
+            const user =
+                usersDB[userId];
+
+            if (!user) {
+                return res
+                    .status(401)
+                    .json({
+                        success: false,
+
+                        error:
+                            'User session was not found.'
+                    });
+            }
+
+            if (
+                !user.authenticated
+            ) {
+                return res
+                    .status(401)
+                    .json({
+                        success: false,
+
+                        error:
+                            'Authentication required.'
+                    });
+            }
+
+            if (
+                !message ||
+                typeof message !==
+                    'string'
+            ) {
+                return res
+                    .status(400)
+                    .json({
+                        success: false,
+
+                        error:
+                            'Message is required.'
+                    });
+            }
+
+            const currentPoints =
+                Number(
+                    user.points || 0
+                );
+
+            if (
+                currentPoints <=
+                0
+            ) {
+                return res
+                    .status(402)
+                    .json({
+                        success: false,
+
+                        error:
+                            'You do not have enough points.',
+
+                        remainingPoints:
+                            currentPoints
+                    });
+            }
+
+            const selectedModel =
+                model ===
+                'stealth/space-bunny-alpha'
+                    ? 'stealth/space-bunny-alpha'
+                    : 'gemini-3.6-flash';
+
+            const selectedModelName =
+                getModelName(
+                    selectedModel
+                );
+
+            const selectedEffort =
+                normalizeEffort(
+                    effort
+                );
+
+            let reply;
+
+            if (
+                selectedModel ===
+                'stealth/space-bunny-alpha'
+            ) {
+                reply =
+                    await askSpaceBunny({
+                        message,
+                        history
+                    });
+            } else {
+                reply =
+                    await askGemini({
+                        message,
+                        history,
+                        effort:
+                            selectedEffort
+                    });
+            }
+
+            const elapsedNanoseconds =
+                process.hrtime.bigint() -
+                serverStartedAt;
+
+            const elapsedSeconds =
+                Number(
+                    elapsedNanoseconds
+                ) /
+                1_000_000_000;
+
+            const roundedElapsed =
+                roundNumber(
+                    elapsedSeconds,
+                    2
+                );
+
+            const pointsCharged =
+                calculateCharge(
+                    elapsedSeconds
+                );
+
+            user.points =
+                roundNumber(
+                    Math.max(
+                        0,
+
+                        Number(
+                            user.points ||
+                            0
+                        ) -
+                        pointsCharged
+                    ),
+
+                    2
+                );
+
+            user.totalUsage =
+                Number(
+                    user.totalUsage ||
+                    0
+                ) + 1;
+
+            user.totalUsageSeconds =
+                Number(
+                    user.totalUsageSeconds ||
+                    0
+                ) +
+                elapsedSeconds;
+
+            saveUsers();
+
+            res.json({
+                success: true,
+
+                reply,
+
+                model:
+                    selectedModel,
+
+                modelName:
+                    selectedModelName,
+
+                effort:
+                    selectedEffort,
+
+                search:
+                    Boolean(search),
+
+                elapsedSeconds:
+                    roundedElapsed,
+
+                pointsCharged,
+
+                remainingPoints:
+                    roundNumber(
+                        user.points,
+                        2
+                    ),
+
+                totalUsage:
+                    user.totalUsage,
+
+                totalUsageSeconds:
+                    roundNumber(
+                        user.totalUsageSeconds,
+                        2
+                    )
+            });
+        } catch (error) {
+            const elapsedNanoseconds =
+                process.hrtime.bigint() -
+                serverStartedAt;
+
+            const elapsedSeconds =
+                Number(
+                    elapsedNanoseconds
+                ) /
+                1_000_000_000;
+
+            console.error(
+                'Chat error:',
+                error
+            );
+
+            res.status(500).json({
+                success: false,
+
+                error:
+                    error?.message ||
+                    'Failed to generate response.',
+
+                elapsedSeconds:
+                    roundNumber(
+                        elapsedSeconds,
+                        2
+                    )
             });
         }
+    }
+);
 
-        const elapsedNanoseconds =
-            process.hrtime.bigint() - serverStartedAt;
+/*
+    User statistics
+*/
 
-        const elapsedSeconds =
-            Number(elapsedNanoseconds) / 1_000_000_000;
+app.get(
+    '/api/user/stats/:userId',
+    (req, res) => {
+        try {
+            const user =
+                usersDB[
+                    req.params.userId
+                ];
 
-        const roundedElapsed =
-            roundNumber(elapsedSeconds, 2);
+            if (!user) {
+                return res
+                    .status(404)
+                    .json({
+                        success: false,
 
-        const pointsCharged =
-            calculateCharge(elapsedSeconds);
+                        error:
+                            'User was not found.'
+                    });
+            }
 
-        user.points = roundNumber(
-            Math.max(
-                0,
-                Number(user.points || 0) - pointsCharged
-            ),
-            2
+            res.json({
+                success: true,
+
+                points:
+                    Number(
+                        user.points ||
+                        0
+                    ),
+
+                totalUsage:
+                    Number(
+                        user.totalUsage ||
+                        0
+                    ),
+
+                totalUsageSeconds:
+                    roundNumber(
+                        Number(
+                            user
+                                .totalUsageSeconds ||
+                            0
+                        ),
+                        2
+                    )
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+
+                error:
+                    'Failed to load user statistics.'
+            });
+        }
+    }
+);
+
+/*
+    Unknown routes
+*/
+
+app.use(
+    (req, res) => {
+        res.status(404).send(
+            'RDT-AI: Not Found'
+        );
+    }
+);
+
+app.listen(
+    PORT,
+    '0.0.0.0',
+    () => {
+        console.log(
+            `RDT-AI running on port ${PORT}`
         );
 
-        user.totalUsage =
-            Number(user.totalUsage || 0) + 1;
+        console.log(
+            `Public directory: ${PUBLIC_DIR}`
+        );
 
-        user.totalUsageSeconds =
-            Number(user.totalUsageSeconds || 0) +
-            elapsedSeconds;
+        console.log(
+            `Index file: ${INDEX_FILE}`
+        );
 
-        saveUsers();
-
-        res.json({
-            success: true,
-
-            reply,
-
-            model: selectedModel,
-            modelName: selectedModelName,
-
-            effort: selectedEffort,
-
-            search: Boolean(search),
-
-            elapsedSeconds: roundedElapsed,
-
-            pointsCharged,
-
-            remainingPoints: roundNumber(
-                user.points,
-                2
-            ),
-
-            totalUsage: user.totalUsage,
-
-            totalUsageSeconds: roundNumber(
-                user.totalUsageSeconds,
-                2
-            )
-        });
-    } catch (error) {
-        const elapsedNanoseconds =
-            process.hrtime.bigint() - serverStartedAt;
-
-        const elapsedSeconds =
-            Number(elapsedNanoseconds) / 1_000_000_000;
-
-        console.error('Chat error:', error);
-
-        res.status(500).json({
-            success: false,
-            error:
-                error?.message ||
-                'Failed to generate response.',
-            elapsedSeconds: roundNumber(
-                elapsedSeconds,
-                2
-            )
-        });
+        console.log(
+            `Index exists: ${fs.existsSync(INDEX_FILE)}`
+        );
     }
-});
-
-app.get('/api/user/stats/:userId', (req, res) => {
-    try {
-        const user = usersDB[req.params.userId];
-
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                error: 'User was not found.'
-            });
-        }
-
-        res.json({
-            success: true,
-            points: Number(user.points || 0),
-            totalUsage: Number(user.totalUsage || 0),
-            totalUsageSeconds: roundNumber(
-                Number(user.totalUsageSeconds || 0),
-                2
-            )
-        });
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            error: 'Failed to load user statistics.'
-        });
-    }
-});
-
-app.listen(PORT, () => {
-    console.log(`RDT-AI running on port ${PORT}`);
-});
+);

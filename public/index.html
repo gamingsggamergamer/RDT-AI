@@ -1,3256 +1,2271 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
-<title>RDT-AI Studio</title>
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked@9.1.2/marked.min.js"></script>
-
-<style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-:root {
-    --bg: #080808;
-    --panel: #101010;
-    --panel2: #151515;
-    --panel3: #1b1b1b;
-    --border: #292929;
-    --text: #ffffff;
-    --muted: #8e8e8e;
-    --accent: #ffffff;
-    --danger: #ff4d4d;
-    --success: #42d392;
-}
-
-html,
-body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--bg);
-    color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
-}
-
-button,
-input,
-textarea,
-select {
-    font-family: inherit;
-}
-
-button {
-    border: 0;
-    outline: none;
-}
-
-.app {
-    width: 100%;
-    height: 100dvh;
-    display: flex;
-    overflow: hidden;
-}
-
-/* SIDEBAR */
-
-.sidebar {
-    width: 270px;
-    height: 100%;
-    background: #0c0c0c;
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-}
-
-.brand {
-    height: 70px;
-    padding: 18px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.brand-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #fff;
-    color: #000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-}
-
-.brand-text strong {
-    display: block;
-    font-size: 15px;
-}
-
-.brand-text span {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.new-chat {
-    margin: 14px;
-    height: 44px;
-    border-radius: 9px;
-    background: #fff;
-    color: #000;
-    cursor: pointer;
-    font-weight: 700;
-}
-
-.new-chat:hover {
-    opacity: .9;
-}
-
-.history-title {
-    padding: 5px 15px 8px;
-    color: #777;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.history {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 9px;
-}
-
-.history-item {
-    width: 100%;
-    text-align: left;
-    background: transparent;
-    color: #aaa;
-    padding: 11px 10px;
-    border-radius: 8px;
-    cursor: pointer;
-    margin-bottom: 3px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.history-item:hover {
-    background: #171717;
-    color: #fff;
-}
-
-.sidebar-bottom {
-    padding: 12px;
-    border-top: 1px solid var(--border);
-}
-
-.sidebar-button {
-    width: 100%;
-    height: 40px;
-    background: transparent;
-    color: #aaa;
-    border-radius: 8px;
-    text-align: left;
-    padding: 0 12px;
-    cursor: pointer;
-}
-
-.sidebar-button:hover {
-    background: #181818;
-    color: #fff;
-}
-
-/* MAIN */
-
-.main {
-    min-width: 0;
-    flex: 1;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-/* TOP BAR */
-
-.topbar {
-    height: 70px;
-    flex-shrink: 0;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 18px;
-    background: #0b0b0b;
-}
-
-.top-left,
-.top-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.mobile-menu {
-    display: none;
-}
-
-.model-selector,
-.effort-selector {
-    position: relative;
-}
-
-.selector-button {
-    min-width: 175px;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: #151515;
-    color: #fff;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.effort-selector .selector-button {
-    min-width: 125px;
-}
-
-.selector-button:hover {
-    background: #1b1b1b;
-}
-
-.selector-menu {
-    display: none;
-    position: absolute;
-    top: 46px;
-    left: 0;
-    min-width: 210px;
-    background: #151515;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 5px;
-    z-index: 100;
-    box-shadow: 0 15px 40px rgba(0,0,0,.5);
-}
-
-.selector-menu.open {
-    display: block;
-}
-
-.selector-option {
-    width: 100%;
-    padding: 10px;
-    background: transparent;
-    color: #bbb;
-    text-align: left;
-    border-radius: 7px;
-    cursor: pointer;
-}
-
-.selector-option:hover,
-.selector-option.active {
-    background: #242424;
-    color: #fff;
-}
-
-.option-title {
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.option-description {
-    font-size: 10px;
-    color: #777;
-    margin-top: 3px;
-}
-
-.stat {
-    height: 35px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: #111;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #bbb;
-    font-size: 12px;
-}
-
-.stat strong {
-    color: #fff;
-}
-
-.settings-button {
-    width: 38px;
-    height: 38px;
-    background: #151515;
-    color: #aaa;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.settings-button:hover {
-    color: #fff;
-}
-
-/* CHAT */
-
-.chat {
-    flex: 1;
-    overflow-y: auto;
-    padding: 30px 20px 160px;
-    scroll-behavior: smooth;
-}
-
-.chat-inner {
-    width: min(900px, 100%);
-    margin: auto;
-}
-
-.welcome {
-    min-height: 55vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
-
-.welcome-icon {
-    width: 64px;
-    height: 64px;
-    background: #fff;
-    color: #000;
-    border-radius: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 25px;
-    margin-bottom: 18px;
-}
-
-.welcome h1 {
-    font-size: 28px;
-    margin-bottom: 8px;
-}
-
-.welcome p {
-    color: #777;
-    font-size: 14px;
-}
-
-.message {
-    display: flex;
-    gap: 13px;
-    margin: 0 auto 26px;
-    animation: messageIn .18s ease;
-}
-
-@keyframes messageIn {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.user-avatar {
-    background: #252525;
-    color: #fff;
-}
-
-.ai-avatar {
-    background: #fff;
-    color: #000;
-}
-
-.message-content {
-    min-width: 0;
-    flex: 1;
-}
-
-.message-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-}
-
-.message-name {
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.message-model {
-    font-size: 10px;
-    color: #666;
-}
-
-.message-time {
-    font-size: 10px;
-    color: #555;
-}
-
-.message-body {
-    color: #ddd;
-    line-height: 1.65;
-    font-size: 14px;
-    word-wrap: break-word;
-}
-
-.message-body p {
-    margin-bottom: 10px;
-}
-
-.message-body p:last-child {
-    margin-bottom: 0;
-}
-
-.message-body ul,
-.message-body ol {
-    margin: 8px 0 12px 22px;
-}
-
-.message-body code {
-    background: #191919;
-    border: 1px solid #292929;
-    padding: 2px 5px;
-    border-radius: 4px;
-    font-size: 12px;
-}
-
-.code-wrapper {
-    margin: 13px 0;
-    border: 1px solid #292929;
-    border-radius: 9px;
-    overflow: hidden;
-    background: #0d0d0d;
-}
-
-.code-header {
-    height: 35px;
-    background: #161616;
-    border-bottom: 1px solid #292929;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 10px;
-    color: #777;
-    font-size: 10px;
-}
-
-.copy-code {
-    background: transparent;
-    color: #aaa;
-    cursor: pointer;
-    font-size: 10px;
-}
-
-.copy-code:hover {
-    color: #fff;
-}
-
-.code-wrapper pre {
-    margin: 0;
-    overflow-x: auto;
-}
-
-.code-wrapper code {
-    display: block;
-    padding: 14px;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-}
-
-/* RESPONSE INDICATOR */
-
-.generation-card {
-    border: 1px solid #292929;
-    background: #101010;
-    border-radius: 11px;
-    padding: 12px;
-    margin-top: 4px;
-    max-width: 500px;
-}
-
-.generation-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-}
-
-.generation-model {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    color: #bbb;
-}
-
-.status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #fff;
-    animation: pulseDot 1s infinite;
-}
-
-@keyframes pulseDot {
-    0%, 100% {
-        opacity: .25;
-        transform: scale(.8);
-    }
-    50% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-.generation-time {
-    color: #666;
-    font-size: 10px;
-}
-
-.generation-status {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: #aaa;
-    font-size: 12px;
-    min-height: 24px;
-}
-
-.status-spinner {
-    width: 14px;
-    height: 14px;
-    border: 2px solid #333;
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: spin .7s linear infinite;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.thinking-dots {
-    display: flex;
-    gap: 3px;
-}
-
-.thinking-dots span {
-    width: 4px;
-    height: 4px;
-    background: #aaa;
-    border-radius: 50%;
-    animation: thinking 1.1s infinite;
-}
-
-.thinking-dots span:nth-child(2) {
-    animation-delay: .15s;
-}
-
-.thinking-dots span:nth-child(3) {
-    animation-delay: .3s;
-}
-
-@keyframes thinking {
-    0%, 60%, 100% {
-        opacity: .25;
-        transform: translateY(0);
-    }
-    30% {
-        opacity: 1;
-        transform: translateY(-3px);
-    }
-}
-
-.progress-track {
-    width: 100%;
-    height: 3px;
-    background: #252525;
-    border-radius: 10px;
-    overflow: hidden;
-    margin-top: 10px;
-}
-
-.progress-bar {
-    height: 100%;
-    width: 25%;
-    background: #fff;
-    animation: progressMove 1.8s ease-in-out infinite;
-}
-
-@keyframes progressMove {
-    0% {
-        transform: translateX(-120%);
-    }
-    100% {
-        transform: translateX(430%);
-    }
-}
-
-.generation-actions {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end;
-}
-
-.stop-generation {
-    height: 30px;
-    padding: 0 10px;
-    background: #1b1b1b;
-    color: #ddd;
-    border: 1px solid #333;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 10px;
-}
-
-.stop-generation:hover {
-    background: #252525;
-}
-
-/* INPUT */
-
-.composer-area {
-    position: absolute;
-    left: 270px;
-    right: 0;
-    bottom: 0;
-    padding: 14px 20px 18px;
-    background: linear-gradient(transparent, #080808 25%);
-}
-
-.composer {
-    width: min(900px, 100%);
-    margin: auto;
-    border: 1px solid #303030;
-    border-radius: 14px;
-    background: #111;
-    overflow: hidden;
-    box-shadow: 0 -5px 35px rgba(0,0,0,.25);
-}
-
-.attachment-preview {
-    display: none;
-    padding: 8px 10px;
-    border-bottom: 1px solid #252525;
-    gap: 7px;
-    overflow-x: auto;
-}
-
-.attachment-preview.visible {
-    display: flex;
-}
-
-.attachment {
-    position: relative;
-    width: 54px;
-    height: 54px;
-    border: 1px solid #333;
-    border-radius: 7px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-.attachment img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.remove-attachment {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 17px;
-    height: 17px;
-    border-radius: 50%;
-    background: rgba(0,0,0,.8);
-    color: #fff;
-    cursor: pointer;
-    font-size: 10px;
-}
-
-textarea {
-    width: 100%;
-    min-height: 52px;
-    max-height: 180px;
-    resize: none;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #fff;
-    padding: 14px 15px 5px;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-textarea::placeholder {
-    color: #666;
-}
-
-.composer-bottom {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 5px 8px;
-}
-
-.composer-tools {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.tool-button {
-    height: 34px;
-    padding: 0 9px;
-    background: transparent;
-    color: #777;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 11px;
-}
-
-.tool-button:hover,
-.tool-button.active {
-    background: #202020;
-    color: #fff;
-}
-
-.send-button {
-    width: 36px;
-    height: 36px;
-    background: #fff;
-    color: #000;
-    border-radius: 9px;
-    cursor: pointer;
-}
-
-.send-button:hover {
-    opacity: .88;
-}
-
-.send-button:disabled {
-    opacity: .3;
-    cursor: not-allowed;
-}
-
-.file-input {
-    display: none;
-}
-
-.composer-info {
-    color: #555;
-    font-size: 9px;
-    padding: 0 15px 8px;
-}
-
-/* MODALS */
-
-.overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.78);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 1000;
-}
-
-.overlay.show {
-    display: flex;
-}
-
-.modal {
-    width: min(430px, 100%);
-    background: #111;
-    border: 1px solid #303030;
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: 0 25px 80px rgba(0,0,0,.7);
-}
-
-.modal h2 {
-    font-size: 18px;
-    margin-bottom: 7px;
-}
-
-.modal p {
-    color: #777;
-    font-size: 12px;
-    line-height: 1.5;
-    margin-bottom: 17px;
-}
-
-.modal input {
-    width: 100%;
-    height: 44px;
-    background: #080808;
-    border: 1px solid #303030;
-    border-radius: 8px;
-    color: #fff;
-    padding: 0 12px;
-    outline: none;
-    margin-bottom: 10px;
-}
-
-.modal input:focus {
-    border-color: #555;
-}
-
-.modal-button {
-    width: 100%;
-    height: 42px;
-    border-radius: 8px;
-    background: #fff;
-    color: #000;
-    cursor: pointer;
-    font-weight: 700;
-}
-
-.modal-button.secondary {
-    margin-top: 7px;
-    background: #1b1b1b;
-    color: #fff;
-    border: 1px solid #303030;
-}
-
-.modal-error {
-    color: #ff6d6d;
-    font-size: 11px;
-    min-height: 16px;
-    margin-bottom: 7px;
-}
-
-/* SETTINGS */
-
-.setting-row {
-    padding: 13px 0;
-    border-bottom: 1px solid #242424;
-}
-
-.setting-row:last-child {
-    border-bottom: 0;
-}
-
-.setting-label {
-    font-size: 12px;
-    margin-bottom: 5px;
-}
-
-.setting-value {
-    color: #777;
-    font-size: 11px;
-}
-
-/* TOAST */
-
-.toast-container {
-    position: fixed;
-    right: 18px;
-    bottom: 18px;
-    z-index: 2000;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.toast {
-    background: #161616;
-    border: 1px solid #303030;
-    color: #ddd;
-    border-radius: 9px;
-    padding: 10px 13px;
-    font-size: 11px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.5);
-    animation: toastIn .2s ease;
-}
-
-@keyframes toastIn {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* MOBILE */
-
-@media (max-width: 800px) {
-    .sidebar {
-        position: fixed;
-        left: -280px;
-        top: 0;
-        z-index: 900;
-        transition: left .2s ease;
-    }
-
-    .sidebar.open {
-        left: 0;
-    }
-
-    .mobile-menu {
-        display: flex;
-        width: 36px;
-        height: 36px;
-        background: #151515;
-        border: 1px solid #292929;
-        color: #aaa;
-        border-radius: 8px;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-    }
-
-    .topbar {
-        padding: 0 9px;
-        gap: 5px;
-    }
-
-    .top-left,
-    .top-right {
-        gap: 4px;
-    }
-
-    .selector-button {
-        min-width: 125px;
-        max-width: 140px;
-        font-size: 11px;
-    }
-
-    .effort-selector .selector-button {
-        min-width: 88px;
-    }
-
-    .stat {
-        display: none;
-    }
-
-    .chat {
-        padding: 20px 12px 150px;
-    }
-
-    .composer-area {
-        left: 0;
-        padding: 9px;
-    }
-
-    .welcome h1 {
-        font-size: 23px;
-    }
-
-    .welcome p {
-        font-size: 12px;
-    }
-
-    .message-body {
-        font-size: 13px;
-    }
-
-    .model-selector .selector-menu {
-        left: 0;
-    }
-
-    .effort-selector .selector-menu {
-        right: 0;
-        left: auto;
-        min-width: 180px;
-    }
-}
-</style>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>RDT-AI.COM</title>
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css"
+    >
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            font-family: Arial, sans-serif;
+            background: #080808;
+            color: white;
+        }
+
+        body {
+            min-height: 100vh;
+        }
+
+        button,
+        input,
+        textarea,
+        select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+
+            min-height: 64px;
+            padding: 10px 16px;
+
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            background: #111;
+            border-bottom: 1px solid #252525;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .model-selector,
+        .effort-selector {
+            position: relative;
+        }
+
+        .selector-button {
+            min-height: 42px;
+            padding: 0 13px;
+
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            color: white;
+            background: #1a1a1a;
+
+            border: 1px solid #303030;
+            border-radius: 10px;
+        }
+
+        .selector-button:hover {
+            background: #222;
+        }
+
+        .selector-menu {
+            position: absolute;
+            top: calc(100% + 7px);
+            left: 0;
+
+            min-width: 190px;
+
+            display: none;
+
+            padding: 6px;
+
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 10px;
+
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+        }
+
+        .selector-menu.show {
+            display: block;
+        }
+
+        .selector-option {
+            width: 100%;
+
+            padding: 10px;
+
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            color: white;
+            background: transparent;
+
+            border: 0;
+            border-radius: 7px;
+
+            text-align: left;
+        }
+
+        .selector-option:hover {
+            background: #252525;
+        }
+
+        .stat {
+            min-height: 42px;
+            padding: 6px 11px;
+
+            display: flex;
+            align-items: center;
+            gap: 7px;
+
+            background: #171717;
+            border: 1px solid #2c2c2c;
+            border-radius: 10px;
+
+            white-space: nowrap;
+        }
+
+        .stat strong {
+            color: #fff;
+        }
+
+        .stat span {
+            color: #9b9b9b;
+            font-size: 12px;
+        }
+
+        .top-actions {
+            margin-left: auto;
+
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon-button {
+            width: 42px;
+            height: 42px;
+
+            display: grid;
+            place-items: center;
+
+            color: white;
+            background: #181818;
+
+            border: 1px solid #303030;
+            border-radius: 10px;
+        }
+
+        .icon-button:hover {
+            background: #242424;
+        }
+
+        .app {
+            width: min(1100px, 100%);
+            min-height: 100vh;
+
+            margin: 0 auto;
+            padding: 92px 18px 120px;
+        }
+
+        .welcome {
+            margin: 45px 0 25px;
+            text-align: center;
+        }
+
+        .welcome h1 {
+            margin: 0 0 10px;
+            font-size: clamp(30px, 6vw, 52px);
+        }
+
+        .welcome p {
+            margin: 0;
+            color: #888;
+        }
+
+        .chat {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .message {
+            width: 100%;
+            display: flex;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 88%;
+
+            padding: 15px 17px;
+
+            background: #171717;
+            border: 1px solid #292929;
+            border-radius: 15px;
+
+            overflow-wrap: anywhere;
+        }
+
+        .message.user .message-bubble {
+            background: #252525;
+        }
+
+        .message-content {
+            line-height: 1.6;
+        }
+
+        .message-content pre {
+            overflow-x: auto;
+            padding: 12px;
+
+            background: #090909;
+            border: 1px solid #282828;
+            border-radius: 9px;
+        }
+
+        .message-content code {
+            font-family: Consolas, monospace;
+        }
+
+        .code-wrapper {
+            position: relative;
+        }
+
+        .copy-code {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+
+            padding: 6px 9px;
+
+            color: white;
+            background: #242424;
+
+            border: 1px solid #3a3a3a;
+            border-radius: 7px;
+
+            font-size: 12px;
+        }
+
+        .message-meta {
+            margin-top: 12px;
+            padding-top: 10px;
+
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+
+            border-top: 1px solid #292929;
+        }
+
+        .response-info-item {
+            padding: 5px 8px;
+
+            color: #a9a9a9;
+            background: #101010;
+
+            border: 1px solid #282828;
+            border-radius: 7px;
+
+            font-size: 11px;
+        }
+
+        .response-info-item strong {
+            color: white;
+        }
+
+        .generation-card {
+            width: 100%;
+
+            margin: 15px 0;
+
+            padding: 13px;
+
+            background: #111;
+            border: 1px solid #292929;
+            border-radius: 13px;
+        }
+
+        .generation-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .generation-model {
+            font-weight: 700;
+        }
+
+        .generation-time {
+            color: #aaa;
+            font-family: monospace;
+        }
+
+        .generation-status {
+            margin-top: 7px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .generation-progress {
+            height: 3px;
+
+            margin-top: 10px;
+
+            overflow: hidden;
+
+            background: #242424;
+            border-radius: 10px;
+        }
+
+        .generation-progress-inner {
+            width: 25%;
+            height: 100%;
+
+            background: white;
+
+            animation: progressMove 1.2s infinite ease-in-out;
+        }
+
+        @keyframes progressMove {
+            0% {
+                transform: translateX(-150%);
+            }
+
+            100% {
+                transform: translateX(500%);
+            }
+        }
+
+        .stop-generation {
+            margin-top: 10px;
+
+            padding: 7px 11px;
+
+            color: white;
+            background: #1f1f1f;
+
+            border: 1px solid #373737;
+            border-radius: 8px;
+        }
+
+        .composer {
+            position: fixed;
+            left: 50%;
+            bottom: 15px;
+            z-index: 900;
+
+            width: min(1000px, calc(100% - 25px));
+
+            transform: translateX(-50%);
+
+            padding: 9px;
+
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+
+            background: rgba(17, 17, 17, .95);
+            border: 1px solid #303030;
+            border-radius: 15px;
+
+            backdrop-filter: blur(12px);
+        }
+
+        .composer textarea {
+            flex: 1;
+
+            min-height: 44px;
+            max-height: 180px;
+
+            resize: vertical;
+
+            padding: 12px;
+
+            color: white;
+            background: transparent;
+
+            border: 0;
+            outline: 0;
+        }
+
+        .composer textarea::placeholder {
+            color: #777;
+        }
+
+        .composer-button {
+            width: 44px;
+            height: 44px;
+
+            flex-shrink: 0;
+
+            display: grid;
+            place-items: center;
+
+            color: white;
+            background: #242424;
+
+            border: 1px solid #383838;
+            border-radius: 10px;
+        }
+
+        .composer-button:hover {
+            background: #303030;
+        }
+
+        .send-button {
+            background: white;
+            color: black;
+        }
+
+        .send-button:hover {
+            background: #ddd;
+        }
+
+        .attachments {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: calc(100% + 8px);
+
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .attachment {
+            padding: 7px 9px;
+
+            color: white;
+            background: #181818;
+
+            border: 1px solid #333;
+            border-radius: 8px;
+
+            font-size: 12px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+
+            display: none;
+            place-items: center;
+
+            padding: 18px;
+
+            background: rgba(0, 0, 0, .7);
+        }
+
+        .modal-overlay.show {
+            display: grid;
+        }
+
+        .modal {
+            width: min(500px, 100%);
+
+            padding: 20px;
+
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 15px;
+        }
+
+        .modal h2 {
+            margin-top: 0;
+        }
+
+        .modal input {
+            width: 100%;
+
+            padding: 12px;
+
+            color: white;
+            background: #0d0d0d;
+
+            border: 1px solid #333;
+            border-radius: 9px;
+
+            outline: none;
+        }
+
+        .modal-actions {
+            margin-top: 14px;
+
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-button {
+            padding: 10px 13px;
+
+            color: white;
+            background: #242424;
+
+            border: 1px solid #383838;
+            border-radius: 9px;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 85px;
+            z-index: 3000;
+
+            transform: translateX(-50%) translateY(15px);
+
+            padding: 10px 14px;
+
+            color: white;
+            background: #202020;
+
+            border: 1px solid #383838;
+            border-radius: 9px;
+
+            opacity: 0;
+            pointer-events: none;
+
+            transition: .2s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 760px) {
+            .topbar {
+                min-height: auto;
+                padding: 8px;
+
+                overflow-x: auto;
+            }
+
+            .brand {
+                display: none;
+            }
+
+            .stat {
+                min-height: 38px;
+                padding: 5px 8px;
+            }
+
+            .stat span {
+                display: none;
+            }
+
+            .stat strong {
+                font-size: 12px;
+            }
+
+            .selector-button {
+                min-height: 38px;
+                padding: 0 9px;
+            }
+
+            .top-actions .icon-button {
+                width: 38px;
+                height: 38px;
+            }
+
+            .app {
+                padding-top: 80px;
+            }
+
+            .message-bubble {
+                max-width: 94%;
+            }
+
+            .composer {
+                width: calc(100% - 14px);
+                bottom: 7px;
+            }
+
+            .response-info-item {
+                font-size: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .effort-selector .selector-button span {
+                display: none;
+            }
+
+            .model-selector .selector-button span {
+                max-width: 85px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .welcome {
+                margin-top: 25px;
+            }
+
+            .welcome h1 {
+                font-size: 34px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="app">
-
-    <aside class="sidebar" id="sidebar">
+    <header class="topbar">
 
         <div class="brand">
-            <div class="brand-icon">
-                <i class="fa-solid fa-robot"></i>
-            </div>
+            RDT-AI
+        </div>
 
-            <div class="brand-text">
-                <strong>RDT-AI Studio</strong>
-                <span>Roblox Development AI</span>
+        <div class="model-selector">
+            <button
+                class="selector-button"
+                id="modelButton"
+                type="button"
+            >
+                <i class="fa-solid fa-microchip"></i>
+                <span id="modelButtonText">Gemini</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <div
+                class="selector-menu"
+                id="modelMenu"
+            >
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-model="gemini-3.6-flash"
+                    data-name="Gemini"
+                >
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    Gemini
+                </button>
+
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-model="stealth/space-bunny-alpha"
+                    data-name="Space Bunny"
+                >
+                    <i class="fa-solid fa-bunny"></i>
+                    Space Bunny
+                </button>
             </div>
         </div>
 
-        <button class="new-chat" id="newChatButton">
-            <i class="fa-solid fa-plus"></i>
-            New Chat
-        </button>
+        <div class="effort-selector">
 
-        <div class="history-title">
-            Chat History
+            <button
+                class="selector-button"
+                id="effortButton"
+                type="button"
+            >
+                <i class="fa-solid fa-gauge-high"></i>
+                <span id="effortButtonText">Medium</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <div
+                class="selector-menu"
+                id="effortMenu"
+            >
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-effort="minimal"
+                >
+                    Minimal
+                </button>
+
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-effort="low"
+                >
+                    Low
+                </button>
+
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-effort="medium"
+                >
+                    Medium
+                </button>
+
+                <button
+                    class="selector-option"
+                    type="button"
+                    data-effort="high"
+                >
+                    High
+                </button>
+            </div>
+
         </div>
 
-        <div class="history" id="historyList"></div>
+        <div class="stat">
+            <i class="fa-solid fa-coins"></i>
 
-        <div class="sidebar-bottom">
+            <strong id="pointsDisplay">
+                0
+            </strong>
 
-            <button class="sidebar-button" id="settingsButton">
+            <span>
+                Points
+            </span>
+        </div>
+
+        <div class="stat">
+            <i class="fa-solid fa-chart-simple"></i>
+
+            <strong id="usageDisplay">
+                0
+            </strong>
+
+            <span>
+                Used
+            </span>
+        </div>
+
+        <div class="top-actions">
+
+            <button
+                class="icon-button"
+                id="searchButton"
+                type="button"
+                title="Search"
+            >
+                <i class="fa-solid fa-globe"></i>
+            </button>
+
+            <button
+                class="icon-button"
+                id="settingsButton"
+                type="button"
+                title="Settings"
+            >
                 <i class="fa-solid fa-gear"></i>
-                Settings
             </button>
 
         </div>
 
-    </aside>
+    </header>
 
-    <main class="main">
+    <main class="app">
 
-        <header class="topbar">
+        <section
+            class="welcome"
+            id="welcome"
+        >
+            <h1>
+                RDT-AI
+            </h1>
 
-            <div class="top-left">
-
-                <button class="mobile-menu" id="mobileMenuButton">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-
-                <div class="model-selector">
-
-                    <button class="selector-button" id="modelButton">
-                        <span id="selectedModelText">
-                            Gemini
-                        </span>
-
-                        <i class="fa-solid fa-chevron-down"></i>
-                    </button>
-
-                    <div class="selector-menu" id="modelMenu">
-
-                        <button
-                            class="selector-option active"
-                            data-model="gemini-3.6-flash"
-                        >
-                            <div class="option-title">
-                                Gemini
-                            </div>
-
-                            <div class="option-description">
-                                Google Gemini
-                            </div>
-                        </button>
-
-                        <button
-                            class="selector-option"
-                            data-model="stealth/space-bunny-alpha"
-                        >
-                            <div class="option-title">
-                                Space Bunny
-                            </div>
-
-                            <div class="option-description">
-                                stealth/space-bunny-alpha
-                            </div>
-                        </button>
-
-                    </div>
-
-                </div>
-
-                <div class="effort-selector">
-
-                    <button class="selector-button" id="effortButton">
-                        <span id="selectedEffortText">
-                            Medium
-                        </span>
-
-                        <i class="fa-solid fa-chevron-down"></i>
-                    </button>
-
-                    <div class="selector-menu" id="effortMenu">
-
-                        <button
-                            class="selector-option"
-                            data-effort="low"
-                        >
-                            <div class="option-title">
-                                Low
-                            </div>
-
-                            <div class="option-description">
-                                Faster responses
-                            </div>
-                        </button>
-
-                        <button
-                            class="selector-option active"
-                            data-effort="medium"
-                        >
-                            <div class="option-title">
-                                Medium
-                            </div>
-
-                            <div class="option-description">
-                                Balanced reasoning
-                            </div>
-                        </button>
-
-                        <button
-                            class="selector-option"
-                            data-effort="high"
-                        >
-                            <div class="option-title">
-                                High
-                            </div>
-
-                            <div class="option-description">
-                                More reasoning
-                            </div>
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="top-right">
-
-                <div class="stat">
-                    <i class="fa-solid fa-coins"></i>
-                    <strong id="pointsDisplay">0</strong>
-                    <span>Points</span>
-                </div>
-
-                <div class="stat">
-                    <i class="fa-solid fa-chart-simple"></i>
-                    <strong id="usageDisplay">0</strong>
-                    <span>Used</span>
-                </div>
-
-                <button class="settings-button" id="topSettingsButton">
-                    <i class="fa-solid fa-gear"></i>
-                </button>
-
-            </div>
-
-        </header>
-
-        <section class="chat" id="chatContainer">
-
-            <div class="chat-inner" id="chatInner">
-
-                <div class="welcome" id="welcome">
-
-                    <div class="welcome-icon">
-                        <i class="fa-solid fa-code"></i>
-                    </div>
-
-                    <h1>RDT-AI</h1>
-
-                    <p>
-                        Your Roblox development assistant.
-                    </p>
-
-                </div>
-
-            </div>
-
+            <p>
+                Your AI assistant.
+            </p>
         </section>
+
+        <section
+            class="chat"
+            id="chat"
+        ></section>
 
     </main>
 
-</div>
+    <div
+        class="composer"
+        id="composer"
+    >
 
+        <div
+            class="attachments"
+            id="attachments"
+        ></div>
 
-<!-- COMPOSER -->
+        <input
+            type="file"
+            id="fileInput"
+            class="hidden"
+            multiple
+        >
 
-<div class="composer-area">
-
-    <div class="composer">
-
-        <div class="attachment-preview" id="attachmentPreview"></div>
+        <button
+            class="composer-button"
+            id="attachButton"
+            type="button"
+            title="Attach files"
+        >
+            <i class="fa-solid fa-paperclip"></i>
+        </button>
 
         <textarea
             id="messageInput"
-            placeholder="Ask RDT-AI anything about Roblox..."
+            placeholder="Message RDT-AI..."
             rows="1"
         ></textarea>
 
-        <div class="composer-bottom">
-
-            <div class="composer-tools">
-
-                <button
-                    class="tool-button"
-                    id="attachButton"
-                    title="Attach image"
-                >
-                    <i class="fa-solid fa-paperclip"></i>
-                </button>
-
-                <input
-                    type="file"
-                    id="fileInput"
-                    class="file-input"
-                    accept="image/*"
-                    multiple
-                >
-
-                <button
-                    class="tool-button"
-                    id="searchButton"
-                    title="Web search"
-                >
-                    <i class="fa-solid fa-globe"></i>
-                    Search
-                </button>
-
-            </div>
-
-            <button
-                class="send-button"
-                id="sendButton"
-                title="Send"
-            >
-                <i class="fa-solid fa-arrow-up"></i>
-            </button>
-
-        </div>
-
-        <div class="composer-info">
-            Enter to send • Shift + Enter for new line
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- AUTH MODAL -->
-
-<div class="overlay" id="authOverlay">
-
-    <div class="modal">
-
-        <h2>
-            <i class="fa-solid fa-key"></i>
-            RDT API Key
-        </h2>
-
-        <p>
-            Enter the API key generated through the RDT-AI Discord bot to access the AI.
-        </p>
-
-        <div class="modal-error" id="authError"></div>
-
-        <input
-            type="password"
-            id="apiKeyInput"
-            placeholder="RDT-XXXXXXXXXXXX"
-            autocomplete="off"
-        >
-
-        <button class="modal-button" id="verifyKeyButton">
-            Verify API Key
-        </button>
-
-        <button class="modal-button secondary" id="discordButton">
-            <i class="fa-brands fa-discord"></i>
-            Get a key from Discord
-        </button>
-
-    </div>
-
-</div>
-
-
-<!-- ERROR MODAL -->
-
-<div class="overlay" id="errorOverlay">
-
-    <div class="modal">
-
-        <h2>
-            <i class="fa-solid fa-circle-exclamation"></i>
-            Error
-        </h2>
-
-        <p id="errorMessage">
-            Something went wrong.
-        </p>
-
-        <button class="modal-button" id="closeErrorButton">
-            Close
-        </button>
-
-    </div>
-
-</div>
-
-
-<!-- SETTINGS MODAL -->
-
-<div class="overlay" id="settingsOverlay">
-
-    <div class="modal">
-
-        <h2>
-            Settings
-        </h2>
-
-        <div class="setting-row">
-
-            <div class="setting-label">
-                Selected Model
-            </div>
-
-            <div class="setting-value" id="settingsModel">
-                Gemini
-            </div>
-
-        </div>
-
-        <div class="setting-row">
-
-            <div class="setting-label">
-                Effort
-            </div>
-
-            <div class="setting-value" id="settingsEffort">
-                Medium
-            </div>
-
-        </div>
-
-        <div class="setting-row">
-
-            <div class="setting-label">
-                Search
-            </div>
-
-            <div class="setting-value" id="settingsSearch">
-                Disabled
-            </div>
-
-        </div>
-
-        <div class="setting-row">
-
-            <div class="setting-label">
-                User ID
-            </div>
-
-            <div class="setting-value" id="settingsUserId">
-                -
-            </div>
-
-        </div>
-
         <button
-            class="modal-button"
-            style="margin-top:15px"
-            id="closeSettingsButton"
+            class="composer-button send-button"
+            id="sendButton"
+            type="button"
+            title="Send"
         >
-            Close
+            <i class="fa-solid fa-arrow-up"></i>
         </button>
 
     </div>
 
-</div>
+    <div
+        class="modal-overlay"
+        id="settingsModal"
+    >
+
+        <div class="modal">
+
+            <h2>
+                Settings
+            </h2>
+
+            <p>
+                Your API key is stored locally in this browser.
+            </p>
+
+            <input
+                id="apiKeyInput"
+                type="password"
+                placeholder="RDT API key"
+                autocomplete="off"
+            >
+
+            <div class="modal-actions">
+
+                <button
+                    class="modal-button"
+                    id="closeSettingsButton"
+                    type="button"
+                >
+                    Close
+                </button>
+
+                <button
+                    class="modal-button"
+                    id="saveKeyButton"
+                    type="button"
+                >
+                    Save key
+                </button>
+
+            </div>
 
-
-<div class="toast-container" id="toastContainer"></div>
-
-
-<script>
-'use strict';
-
-/* =========================
-   STATE
-========================= */
-
-const state = {
-    userId: null,
-
-    apiKey: null,
-
-    authenticated: false,
-
-    points: 0,
-
-    totalUsage: 0,
-
-    chats: [],
-
-    currentChat: [],
-
-    selectedModel: 'gemini-3.6-flash',
-
-    selectedModelName: 'Gemini',
-
-    selectedEffort: 'medium',
-
-    searchEnabled: false,
-
-    attachments: [],
-
-    generating: false,
-
-    controller: null,
-
-    generationStartedAt: 0,
-
-    generationTimer: null
-};
-
-
-/* =========================
-   DOM
-========================= */
-
-const sidebar = document.getElementById('sidebar');
-
-const chatContainer = document.getElementById('chatContainer');
-
-const chatInner = document.getElementById('chatInner');
-
-const welcome = document.getElementById('welcome');
-
-const messageInput = document.getElementById('messageInput');
-
-const sendButton = document.getElementById('sendButton');
-
-const fileInput = document.getElementById('fileInput');
-
-const attachmentPreview = document.getElementById('attachmentPreview');
-
-const historyList = document.getElementById('historyList');
-
-const pointsDisplay = document.getElementById('pointsDisplay');
-
-const usageDisplay = document.getElementById('usageDisplay');
-
-const authOverlay = document.getElementById('authOverlay');
-
-const authError = document.getElementById('authError');
-
-const apiKeyInput = document.getElementById('apiKeyInput');
-
-const verifyKeyButton = document.getElementById('verifyKeyButton');
-
-const errorOverlay = document.getElementById('errorOverlay');
-
-const errorMessage = document.getElementById('errorMessage');
-
-const settingsOverlay = document.getElementById('settingsOverlay');
-
-
-/* =========================
-   USER ID
-========================= */
-
-function getUserId() {
-
-    let userId = localStorage.getItem('rdt_user_id');
-
-    if (!userId) {
-
-        if (window.crypto && crypto.randomUUID) {
-            userId = crypto.randomUUID();
-        } else {
-            userId =
-                'rdt-' +
-                Date.now().toString(36) +
-                '-' +
-                Math.random().toString(36).slice(2);
-        }
-
-        localStorage.setItem('rdt_user_id', userId);
-    }
-
-    return userId;
-}
-
-
-state.userId = getUserId();
-
-
-/* =========================
-   SAVED API KEY
-========================= */
-
-function loadSavedApiKey() {
-
-    try {
-        return localStorage.getItem('rdt_saved_api_key') || '';
-    } catch {
-        return '';
-    }
-}
-
-
-function saveApiKey(apiKey) {
-
-    try {
-        localStorage.setItem('rdt_saved_api_key', apiKey);
-    } catch {
-        // Browser storage may be unavailable.
-    }
-}
-
-
-function clearSavedApiKey() {
-
-    try {
-        localStorage.removeItem('rdt_saved_api_key');
-    } catch {
-        // Ignore storage errors.
-    }
-}
-
-
-/* =========================
-   TOAST
-========================= */
-
-function showToast(message) {
-
-    const toast = document.createElement('div');
-
-    toast.className = 'toast';
-
-    toast.textContent = message;
-
-    document.getElementById('toastContainer').appendChild(toast);
-
-    setTimeout(() => {
-        toast.remove();
-    }, 2800);
-}
-
-
-/* =========================
-   ERROR
-========================= */
-
-function showError(message) {
-
-    errorMessage.textContent = message;
-
-    errorOverlay.classList.add('show');
-}
-
-
-/* =========================
-   POINTS
-========================= */
-
-function updateStats(points, usage) {
-
-    if (typeof points === 'number') {
-        state.points = points;
-    }
-
-    if (typeof usage === 'number') {
-        state.totalUsage = usage;
-    }
-
-    pointsDisplay.textContent = Number(state.points).toFixed(2).replace(/\.00$/, '');
-
-    usageDisplay.textContent =
-        Number(state.totalUsage).toFixed(2).replace(/\.00$/, '');
-}
-
-
-/* =========================
-   API REQUEST
-========================= */
-
-async function apiRequest(url, options = {}) {
-
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers || {})
-        }
-    });
-
-    let data;
-
-    try {
-        data = await response.json();
-    } catch {
-        data = {};
-    }
-
-    if (!response.ok) {
-
-        const error =
-            data.error ||
-            `Request failed with status ${response.status}`;
-
-        throw new Error(error);
-    }
-
-    return data;
-}
-
-
-/* =========================
-   INIT USER
-========================= */
-
-async function initUser() {
-
-    try {
-
-        const data = await apiRequest('/api/user/init', {
-            method: 'POST',
-            body: JSON.stringify({
-                userId: state.userId
-            })
-        });
-
-        updateStats(
-            Number(data.rdtpoints || 0),
-            Number(data.totalUsage || 0)
-        );
-
-        state.authenticated = Boolean(data.authenticated);
-
-        state.chats = Array.isArray(data.chats)
-            ? data.chats
-            : [];
-
-        renderHistory();
-
-        if (state.authenticated) {
-
-            authOverlay.classList.remove('show');
-
-            return;
-        }
-
-        /*
-         * Try the previously saved API key.
-         */
-
-        const savedKey = loadSavedApiKey();
-
-        if (savedKey) {
-
-            state.apiKey = savedKey;
-
-            apiKeyInput.value = savedKey;
-
-            try {
-
-                await verifyKey(savedKey, true);
-
-                return;
-
-            } catch {
-                clearSavedApiKey();
-                state.apiKey = null;
-            }
-        }
-
-        authOverlay.classList.add('show');
-
-    } catch (error) {
-
-        showError(
-            error.message ||
-            'Could not initialize your RDT-AI account.'
-        );
-    }
-}
-
-
-/* =========================
-   VERIFY KEY
-========================= */
-
-async function verifyKey(keyOverride = null, automatic = false) {
-
-    const apiKey =
-        keyOverride ||
-        apiKeyInput.value.trim();
-
-    if (!apiKey) {
-
-        if (!automatic) {
-            authError.textContent = 'Please enter your API key.';
-        }
-
-        return;
-    }
-
-    authError.textContent = '';
-
-    verifyKeyButton.disabled = true;
-
-    verifyKeyButton.textContent = 'Verifying...';
-
-    try {
-
-        const data = await apiRequest('/api/user/verify-key', {
-            method: 'POST',
-            body: JSON.stringify({
-                userId: state.userId,
-                apiKey
-            })
-        });
-
-        state.apiKey = apiKey;
-
-        state.authenticated = true;
-
-        /*
-         * Remember the key so the UI can automatically
-         * authenticate the next time the browser opens.
-         */
-
-        saveApiKey(apiKey);
-
-        updateStats(
-            Number(data.rdtpoints || 0),
-            Number(data.totalUsage || 0)
-        );
-
-        authOverlay.classList.remove('show');
-
-        apiKeyInput.value = apiKey;
-
-        if (!automatic) {
-            showToast('API key verified.');
-        }
-
-    } catch (error) {
-
-        if (!automatic) {
-            authError.textContent =
-                error.message || 'Invalid API key.';
-        }
-
-        throw error;
-
-    } finally {
-
-        verifyKeyButton.disabled = false;
-
-        verifyKeyButton.textContent = 'Verify API Key';
-    }
-}
-
-
-/* =========================
-   MODEL SELECTOR
-========================= */
-
-const modelButton = document.getElementById('modelButton');
-
-const modelMenu = document.getElementById('modelMenu');
-
-const selectedModelText =
-    document.getElementById('selectedModelText');
-
-modelButton.addEventListener('click', event => {
-
-    event.stopPropagation();
-
-    modelMenu.classList.toggle('open');
-
-    document.getElementById('effortMenu')
-        .classList.remove('open');
-});
-
-
-document.querySelectorAll('#modelMenu .selector-option')
-    .forEach(option => {
-
-        option.addEventListener('click', () => {
-
-            state.selectedModel =
-                option.dataset.model;
-
-            state.selectedModelName =
-                option.querySelector('.option-title').textContent.trim();
-
-            selectedModelText.textContent =
-                state.selectedModelName;
-
-            document.querySelectorAll('#modelMenu .selector-option')
-                .forEach(item => item.classList.remove('active'));
-
-            option.classList.add('active');
-
-            modelMenu.classList.remove('open');
-
-            updateSettings();
-
-            showToast(
-                `Model changed to ${state.selectedModelName}`
-            );
-        });
-    });
-
-
-/* =========================
-   EFFORT SELECTOR
-========================= */
-
-const effortButton =
-    document.getElementById('effortButton');
-
-const effortMenu =
-    document.getElementById('effortMenu');
-
-const selectedEffortText =
-    document.getElementById('selectedEffortText');
-
-
-effortButton.addEventListener('click', event => {
-
-    event.stopPropagation();
-
-    effortMenu.classList.toggle('open');
-
-    modelMenu.classList.remove('open');
-});
-
-
-document.querySelectorAll('#effortMenu .selector-option')
-    .forEach(option => {
-
-        option.addEventListener('click', () => {
-
-            state.selectedEffort =
-                option.dataset.effort;
-
-            selectedEffortText.textContent =
-                option.querySelector('.option-title').textContent.trim();
-
-            document.querySelectorAll('#effortMenu .selector-option')
-                .forEach(item => item.classList.remove('active'));
-
-            option.classList.add('active');
-
-            effortMenu.classList.remove('open');
-
-            updateSettings();
-
-            showToast(
-                `Effort changed to ${state.selectedEffort}`
-            );
-        });
-    });
-
-
-document.addEventListener('click', () => {
-
-    modelMenu.classList.remove('open');
-
-    effortMenu.classList.remove('open');
-});
-
-
-/* =========================
-   SEARCH
-========================= */
-
-const searchButton =
-    document.getElementById('searchButton');
-
-
-searchButton.addEventListener('click', () => {
-
-    state.searchEnabled =
-        !state.searchEnabled;
-
-    searchButton.classList.toggle(
-        'active',
-        state.searchEnabled
-    );
-
-    updateSettings();
-
-    showToast(
-        state.searchEnabled
-            ? 'Search enabled.'
-            : 'Search disabled.'
-    );
-});
-
-
-/* =========================
-   SETTINGS
-========================= */
-
-function updateSettings() {
-
-    document.getElementById('settingsModel').textContent =
-        state.selectedModelName;
-
-    document.getElementById('settingsEffort').textContent =
-        state.selectedEffort.charAt(0).toUpperCase() +
-        state.selectedEffort.slice(1);
-
-    document.getElementById('settingsSearch').textContent =
-        state.searchEnabled
-            ? 'Enabled'
-            : 'Disabled';
-
-    document.getElementById('settingsUserId').textContent =
-        state.userId;
-}
-
-
-function openSettings() {
-
-    updateSettings();
-
-    settingsOverlay.classList.add('show');
-}
-
-
-document.getElementById('settingsButton')
-    .addEventListener('click', openSettings);
-
-document.getElementById('topSettingsButton')
-    .addEventListener('click', openSettings);
-
-
-document.getElementById('closeSettingsButton')
-    .addEventListener('click', () => {
-
-        settingsOverlay.classList.remove('show');
-    });
-
-
-settingsOverlay.addEventListener('click', event => {
-
-    if (event.target === settingsOverlay) {
-        settingsOverlay.classList.remove('show');
-    }
-});
-
-
-/* =========================
-   MOBILE MENU
-========================= */
-
-document.getElementById('mobileMenuButton')
-    .addEventListener('click', () => {
-
-        sidebar.classList.toggle('open');
-    });
-
-
-/* =========================
-   FILES
-========================= */
-
-document.getElementById('attachButton')
-    .addEventListener('click', () => {
-
-        fileInput.click();
-    });
-
-
-fileInput.addEventListener('change', async () => {
-
-    const files = Array.from(fileInput.files || []);
-
-    for (const file of files) {
-
-        if (!file.type.startsWith('image/')) {
-            continue;
-        }
-
-        const data = await readFileAsDataURL(file);
-
-        state.attachments.push({
-            name: file.name,
-            type: file.type,
-            data
-        });
-    }
-
-    renderAttachments();
-
-    fileInput.value = '';
-});
-
-
-function readFileAsDataURL(file) {
-
-    return new Promise((resolve, reject) => {
-
-        const reader = new FileReader();
-
-        reader.onload = () => resolve(reader.result);
-
-        reader.onerror = reject;
-
-        reader.readAsDataURL(file);
-    });
-}
-
-
-function renderAttachments() {
-
-    attachmentPreview.innerHTML = '';
-
-    if (state.attachments.length === 0) {
-
-        attachmentPreview.classList.remove('visible');
-
-        return;
-    }
-
-    attachmentPreview.classList.add('visible');
-
-    state.attachments.forEach((file, index) => {
-
-        const element = document.createElement('div');
-
-        element.className = 'attachment';
-
-        const image = document.createElement('img');
-
-        image.src = file.data;
-
-        const remove = document.createElement('button');
-
-        remove.className = 'remove-attachment';
-
-        remove.innerHTML = '&times;';
-
-        remove.addEventListener('click', () => {
-
-            state.attachments.splice(index, 1);
-
-            renderAttachments();
-        });
-
-        element.appendChild(image);
-
-        element.appendChild(remove);
-
-        attachmentPreview.appendChild(element);
-    });
-}
-
-
-/* =========================
-   TEXTAREA
-========================= */
-
-messageInput.addEventListener('input', () => {
-
-    messageInput.style.height = 'auto';
-
-    messageInput.style.height =
-        Math.min(messageInput.scrollHeight, 180) + 'px';
-});
-
-
-messageInput.addEventListener('keydown', event => {
-
-    if (event.key === 'Enter' && !event.shiftKey) {
-
-        event.preventDefault();
-
-        sendMessage();
-    }
-});
-
-
-/* =========================
-   NEW CHAT
-========================= */
-
-document.getElementById('newChatButton')
-    .addEventListener('click', async () => {
-
-        if (state.currentChat.length > 0) {
-
-            await saveCurrentChat();
-        }
-
-        state.currentChat = [];
-
-        renderCurrentChat();
-
-        sidebar.classList.remove('open');
-
-        messageInput.focus();
-    });
-
-
-/* =========================
-   RENDER CHAT
-========================= */
-
-function renderCurrentChat() {
-
-    chatInner.innerHTML = '';
-
-    if (state.currentChat.length === 0) {
-
-        chatInner.appendChild(createWelcome());
-
-        return;
-    }
-
-    state.currentChat.forEach(message => {
-
-        chatInner.appendChild(
-            createMessageElement(message)
-        );
-    });
-
-    scrollToBottom();
-}
-
-
-function createWelcome() {
-
-    const element = document.createElement('div');
-
-    element.className = 'welcome';
-
-    element.innerHTML = `
-        <div class="welcome-icon">
-            <i class="fa-solid fa-code"></i>
         </div>
 
-        <h1>RDT-AI</h1>
+    </div>
 
-        <p>Your Roblox development assistant.</p>
-    `;
+    <div
+        class="toast"
+        id="toast"
+    ></div>
 
-    return element;
-}
+    <script>
+        const state = {
+            userId: null,
+            apiKey: null,
+            authenticated: false,
 
+            points: 0,
+            totalUsage: 0,
+            totalUsageSeconds: 0,
 
-function createMessageElement(message) {
+            chats: [],
+            currentChat: [],
 
-    const wrapper = document.createElement('div');
+            selectedModel: 'gemini-3.6-flash',
+            selectedModelName: 'Gemini',
 
-    wrapper.className = 'message';
+            selectedEffort: 'medium',
 
-    const avatar = document.createElement('div');
+            searchEnabled: false,
 
-    avatar.className =
-        'avatar ' +
-        (message.role === 'user'
-            ? 'user-avatar'
-            : 'ai-avatar');
+            attachments: [],
 
-    avatar.innerHTML =
-        message.role === 'user'
-            ? '<i class="fa-solid fa-user"></i>'
-            : '<i class="fa-solid fa-robot"></i>';
+            generating: false,
+            controller: null,
 
-    const content = document.createElement('div');
+            generationStartedAt: 0,
+            generationTimer: null
+        };
 
-    content.className = 'message-content';
+        const elements = {
+            pointsDisplay:
+                document.getElementById('pointsDisplay'),
 
-    const header = document.createElement('div');
+            usageDisplay:
+                document.getElementById('usageDisplay'),
 
-    header.className = 'message-header';
+            chat:
+                document.getElementById('chat'),
 
-    const name = document.createElement('span');
+            welcome:
+                document.getElementById('welcome'),
 
-    name.className = 'message-name';
+            messageInput:
+                document.getElementById('messageInput'),
 
-    name.textContent =
-        message.role === 'user'
-            ? 'You'
-            : 'RDT-AI';
+            sendButton:
+                document.getElementById('sendButton'),
 
-    header.appendChild(name);
+            attachButton:
+                document.getElementById('attachButton'),
 
-    if (message.role !== 'user') {
+            fileInput:
+                document.getElementById('fileInput'),
 
-        const model = document.createElement('span');
+            attachments:
+                document.getElementById('attachments'),
 
-        model.className = 'message-model';
+            searchButton:
+                document.getElementById('searchButton'),
 
-        model.textContent =
-            message.model || state.selectedModelName;
+            settingsButton:
+                document.getElementById('settingsButton'),
 
-        header.appendChild(model);
-    }
+            settingsModal:
+                document.getElementById('settingsModal'),
 
-    if (message.time) {
+            closeSettingsButton:
+                document.getElementById(
+                    'closeSettingsButton'
+                ),
 
-        const time = document.createElement('span');
+            saveKeyButton:
+                document.getElementById(
+                    'saveKeyButton'
+                ),
 
-        time.className = 'message-time';
+            apiKeyInput:
+                document.getElementById(
+                    'apiKeyInput'
+                ),
 
-        time.textContent = message.time;
+            toast:
+                document.getElementById('toast'),
 
-        header.appendChild(time);
-    }
+            modelButton:
+                document.getElementById('modelButton'),
 
-    const body = document.createElement('div');
+            modelButtonText:
+                document.getElementById(
+                    'modelButtonText'
+                ),
 
-    body.className = 'message-body';
+            modelMenu:
+                document.getElementById(
+                    'modelMenu'
+                ),
 
-    if (message.role === 'assistant') {
+            effortButton:
+                document.getElementById(
+                    'effortButton'
+                ),
 
-        body.innerHTML =
-            renderMarkdown(message.text || '');
+            effortButtonText:
+                document.getElementById(
+                    'effortButtonText'
+                ),
 
-        setupCodeButtons(body);
+            effortMenu:
+                document.getElementById(
+                    'effortMenu'
+                )
+        };
 
-    } else {
+        function showToast(message) {
+            elements.toast.textContent = message;
 
-        body.textContent =
-            message.text || '';
-    }
+            elements.toast.classList.add('show');
 
-    content.appendChild(header);
-
-    content.appendChild(body);
-
-    wrapper.appendChild(avatar);
-
-    wrapper.appendChild(content);
-
-    return wrapper;
-}
-
-
-/* =========================
-   MARKDOWN
-========================= */
-
-function renderMarkdown(text) {
-
-    try {
-
-        return marked.parse(text, {
-            breaks: true,
-            gfm: true
-        });
-
-    } catch {
-
-        const escaped =
-            text
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-
-        return escaped.replace(/\n/g, '<br>');
-    }
-}
-
-
-function setupCodeButtons(container) {
-
-    container.querySelectorAll('pre').forEach(pre => {
-
-        const code =
-            pre.querySelector('code');
-
-        if (!code) {
-            return;
+            setTimeout(() => {
+                elements.toast.classList.remove(
+                    'show'
+                );
+            }, 2500);
         }
 
-        try {
-            hljs.highlightElement(code);
-        } catch {}
+        function updateStats(
+            points,
+            usage,
+            usageSeconds
+        ) {
+            if (typeof points === 'number') {
+                state.points = points;
+            }
 
-        const wrapper =
-            document.createElement('div');
+            if (typeof usage === 'number') {
+                state.totalUsage = usage;
+            }
 
-        wrapper.className = 'code-wrapper';
+            if (typeof usageSeconds === 'number') {
+                state.totalUsageSeconds =
+                    usageSeconds;
+            }
 
-        const header =
-            document.createElement('div');
+            elements.pointsDisplay.textContent =
+                Number(state.points || 0)
+                    .toFixed(2)
+                    .replace(/\.00$/, '');
 
-        header.className = 'code-header';
+            elements.usageDisplay.textContent =
+                Number(state.totalUsage || 0)
+                    .toString();
+        }
 
-        const language =
-            document.createElement('span');
+        function saveLocalState() {
+            localStorage.setItem(
+                'rdt_user_id',
+                state.userId || ''
+            );
 
-        const className =
-            code.className || '';
+            localStorage.setItem(
+                'rdt_api_key',
+                state.apiKey || ''
+            );
+        }
 
-        const match =
-            className.match(/language-([^\s]+)/);
+        function loadLocalState() {
+            state.userId =
+                localStorage.getItem(
+                    'rdt_user_id'
+                ) || null;
 
-        language.textContent =
-            match
-                ? match[1]
-                : 'code';
+            state.apiKey =
+                localStorage.getItem(
+                    'rdt_api_key'
+                ) || null;
+        }
 
-        const copy =
-            document.createElement('button');
-
-        copy.className = 'copy-code';
-
-        copy.innerHTML =
-            '<i class="fa-regular fa-copy"></i> Copy';
-
-        copy.addEventListener('click', async () => {
-
+        async function initUser() {
             try {
-
-                await navigator.clipboard.writeText(
-                    code.textContent
+                const response = await fetch(
+                    '/api/user/init',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type':
+                                'application/json'
+                        }
+                    }
                 );
 
-                copy.innerHTML =
-                    '<i class="fa-solid fa-check"></i> Copied';
+                const data =
+                    await response.json();
 
-                setTimeout(() => {
+                if (!data.success) {
+                    throw new Error(
+                        data.error ||
+                        'Failed to initialize user.'
+                    );
+                }
 
-                    copy.innerHTML =
-                        '<i class="fa-regular fa-copy"></i> Copy';
+                state.userId = data.userId;
 
-                }, 1400);
+                updateStats(
+                    data.points,
+                    data.totalUsage,
+                    data.totalUsageSeconds
+                );
 
-            } catch {
+                saveLocalState();
 
-                showToast('Could not copy code.');
+                if (state.apiKey) {
+                    await verifyKey();
+                }
+            } catch (error) {
+                console.error(error);
+
+                showToast(
+                    'Failed to initialize RDT-AI.'
+                );
             }
+        }
+
+        async function verifyKey() {
+            if (
+                !state.userId ||
+                !state.apiKey
+            ) {
+                return false;
+            }
+
+            try {
+                const response = await fetch(
+                    '/api/user/verify-key',
+                    {
+                        method: 'POST',
+
+                        headers: {
+                            'Content-Type':
+                                'application/json'
+                        },
+
+                        body: JSON.stringify({
+                            userId:
+                                state.userId,
+
+                            apiKey:
+                                state.apiKey
+                        })
+                    }
+                );
+
+                const data =
+                    await response.json();
+
+                if (!response.ok ||
+                    !data.success) {
+                    state.authenticated = false;
+                    return false;
+                }
+
+                state.userId =
+                    data.userId;
+
+                state.authenticated = true;
+
+                updateStats(
+                    data.points,
+                    data.totalUsage,
+                    data.totalUsageSeconds
+                );
+
+                saveLocalState();
+
+                return true;
+            } catch (error) {
+                console.error(error);
+
+                state.authenticated = false;
+
+                return false;
+            }
+        }
+
+        function setModel(
+            model,
+            name
+        ) {
+            state.selectedModel = model;
+            state.selectedModelName = name;
+
+            elements.modelButtonText.textContent =
+                name;
+
+            elements.modelMenu.classList.remove(
+                'show'
+            );
+        }
+
+        function setEffort(effort) {
+            state.selectedEffort = effort;
+
+            elements.effortButtonText.textContent =
+                capitalize(effort);
+
+            elements.effortMenu.classList.remove(
+                'show'
+            );
+        }
+
+        function capitalize(value) {
+            if (!value) {
+                return '';
+            }
+
+            return value.charAt(0).toUpperCase() +
+                value.slice(1);
+        }
+
+        elements.modelButton.addEventListener(
+            'click',
+            event => {
+                event.stopPropagation();
+
+                elements.modelMenu.classList.toggle(
+                    'show'
+                );
+
+                elements.effortMenu.classList.remove(
+                    'show'
+                );
+            }
+        );
+
+        elements.effortButton.addEventListener(
+            'click',
+            event => {
+                event.stopPropagation();
+
+                elements.effortMenu.classList.toggle(
+                    'show'
+                );
+
+                elements.modelMenu.classList.remove(
+                    'show'
+                );
+            }
+        );
+
+        document.querySelectorAll(
+            '[data-model]'
+        ).forEach(button => {
+            button.addEventListener(
+                'click',
+                () => {
+                    setModel(
+                        button.dataset.model,
+                        button.dataset.name
+                    );
+                }
+            );
         });
 
-        header.appendChild(language);
-
-        header.appendChild(copy);
-
-        pre.parentNode.insertBefore(wrapper, pre);
-
-        wrapper.appendChild(header);
-
-        wrapper.appendChild(pre);
-    });
-}
-
-
-/* =========================
-   GENERATION INDICATOR
-========================= */
-
-function createGenerationIndicator() {
-
-    const wrapper =
-        document.createElement('div');
-
-    wrapper.className = 'message';
-
-    wrapper.id = 'generationMessage';
-
-    const avatar =
-        document.createElement('div');
-
-    avatar.className =
-        'avatar ai-avatar';
-
-    avatar.innerHTML =
-        '<i class="fa-solid fa-robot"></i>';
-
-    const content =
-        document.createElement('div');
-
-    content.className =
-        'message-content';
-
-    const header =
-        document.createElement('div');
-
-    header.className =
-        'message-header';
-
-    const name =
-        document.createElement('span');
-
-    name.className =
-        'message-name';
-
-    name.textContent =
-        'RDT-AI';
-
-    const model =
-        document.createElement('span');
-
-    model.className =
-        'message-model';
-
-    model.textContent =
-        state.selectedModelName;
-
-    header.appendChild(name);
-
-    header.appendChild(model);
-
-    const card =
-        document.createElement('div');
-
-    card.className =
-        'generation-card';
-
-    const top =
-        document.createElement('div');
-
-    top.className =
-        'generation-top';
-
-    const generationModel =
-        document.createElement('div');
-
-    generationModel.className =
-        'generation-model';
-
-    generationModel.innerHTML = `
-        <span class="status-dot"></span>
-        <span>${escapeHTML(state.selectedModelName)}</span>
-    `;
-
-    const generationTime =
-        document.createElement('div');
-
-    generationTime.className =
-        'generation-time';
-
-    generationTime.id =
-        'generationTimer';
-
-    generationTime.textContent =
-        '0.0s';
-
-    top.appendChild(generationModel);
-
-    top.appendChild(generationTime);
-
-    const status =
-        document.createElement('div');
-
-    status.className =
-        'generation-status';
-
-    status.id =
-        'generationStatus';
-
-    status.innerHTML = `
-        <div class="status-spinner"></div>
-        <span>Thinking</span>
-        <div class="thinking-dots">
-            <span></span>
-            <span></span>
-            <span></span>
-        </div>
-    `;
-
-    const progress =
-        document.createElement('div');
-
-    progress.className =
-        'progress-track';
-
-    progress.innerHTML =
-        '<div class="progress-bar"></div>';
-
-    const actions =
-        document.createElement('div');
-
-    actions.className =
-        'generation-actions';
-
-    const stop =
-        document.createElement('button');
-
-    stop.className =
-        'stop-generation';
-
-    stop.innerHTML =
-        '<i class="fa-solid fa-stop"></i> Stop';
-
-    stop.addEventListener('click', stopGeneration);
-
-    actions.appendChild(stop);
-
-    card.appendChild(top);
-
-    card.appendChild(status);
-
-    card.appendChild(progress);
-
-    card.appendChild(actions);
-
-    content.appendChild(header);
-
-    content.appendChild(card);
-
-    wrapper.appendChild(avatar);
-
-    wrapper.appendChild(content);
-
-    return wrapper;
-}
-
-
-function updateGenerationStatus(statusText, icon = 'spinner') {
-
-    const status =
-        document.getElementById('generationStatus');
-
-    if (!status) {
-        return;
-    }
-
-    let iconHTML;
-
-    if (icon === 'search') {
-
-        iconHTML =
-            '<i class="fa-solid fa-globe"></i>';
-
-    } else if (icon === 'generate') {
-
-        iconHTML =
-            '<i class="fa-solid fa-bolt"></i>';
-
-    } else {
-
-        iconHTML =
-            '<div class="status-spinner"></div>';
-    }
-
-    status.innerHTML =
-        `${iconHTML}<span>${escapeHTML(statusText)}</span>`;
-}
-
-
-function startGenerationIndicator() {
-
-    const indicator =
-        createGenerationIndicator();
-
-    chatInner.appendChild(indicator);
-
-    scrollToBottom();
-
-    state.generationStartedAt =
-        performance.now();
-
-    state.generationTimer =
-        setInterval(() => {
+        document.querySelectorAll(
+            '[data-effort]'
+        ).forEach(button => {
+            button.addEventListener(
+                'click',
+                () => {
+                    setEffort(
+                        button.dataset.effort
+                    );
+                }
+            );
+        });
+
+        document.addEventListener(
+            'click',
+            () => {
+                elements.modelMenu.classList.remove(
+                    'show'
+                );
+
+                elements.effortMenu.classList.remove(
+                    'show'
+                );
+            }
+        );
+
+        elements.searchButton.addEventListener(
+            'click',
+            () => {
+                state.searchEnabled =
+                    !state.searchEnabled;
+
+                elements.searchButton.style.background =
+                    state.searchEnabled
+                        ? '#333'
+                        : '#181818';
+
+                showToast(
+                    state.searchEnabled
+                        ? 'Search enabled'
+                        : 'Search disabled'
+                );
+            }
+        );
+
+        elements.settingsButton.addEventListener(
+            'click',
+            () => {
+                elements.apiKeyInput.value =
+                    state.apiKey || '';
+
+                elements.settingsModal.classList.add(
+                    'show'
+                );
+            }
+        );
+
+        elements.closeSettingsButton.addEventListener(
+            'click',
+            () => {
+                elements.settingsModal.classList.remove(
+                    'show'
+                );
+            }
+        );
+
+        elements.settingsModal.addEventListener(
+            'click',
+            event => {
+                if (
+                    event.target ===
+                    elements.settingsModal
+                ) {
+                    elements.settingsModal.classList.remove(
+                        'show'
+                    );
+                }
+            }
+        );
+
+        elements.saveKeyButton.addEventListener(
+            'click',
+            async () => {
+                const key =
+                    elements.apiKeyInput.value.trim();
+
+                if (!key) {
+                    showToast(
+                        'Enter an API key.'
+                    );
+
+                    return;
+                }
+
+                state.apiKey = key;
+
+                saveLocalState();
+
+                const verified =
+                    await verifyKey();
+
+                if (!verified) {
+                    showToast(
+                        'Invalid API key.'
+                    );
+
+                    return;
+                }
+
+                elements.settingsModal.classList.remove(
+                    'show'
+                );
+
+                showToast(
+                    'API key saved.'
+                );
+            }
+        );
+
+        elements.attachButton.addEventListener(
+            'click',
+            () => {
+                elements.fileInput.click();
+            }
+        );
+
+        elements.fileInput.addEventListener(
+            'change',
+            async () => {
+                const files =
+                    Array.from(
+                        elements.fileInput.files
+                    );
+
+                state.attachments = [];
+
+                for (const file of files) {
+                    const data =
+                        await readFile(file);
+
+                    state.attachments.push({
+                        name: file.name,
+                        type: file.type,
+                        data
+                    });
+                }
+
+                renderAttachments();
+            }
+        );
+
+        function readFile(file) {
+            return new Promise(
+                (resolve, reject) => {
+                    const reader =
+                        new FileReader();
+
+                    reader.onload = () => {
+                        resolve(
+                            reader.result
+                        );
+                    };
+
+                    reader.onerror =
+                        reject;
+
+                    reader.readAsDataURL(file);
+                }
+            );
+        }
+
+        function renderAttachments() {
+            elements.attachments.innerHTML =
+                '';
+
+            for (
+                const attachment of
+                state.attachments
+            ) {
+                const item =
+                    document.createElement(
+                        'div'
+                    );
+
+                item.className =
+                    'attachment';
+
+                item.textContent =
+                    attachment.name;
+
+                elements.attachments.appendChild(
+                    item
+                );
+            }
+        }
+
+        function createGenerationIndicator() {
+            const card =
+                document.createElement(
+                    'div'
+                );
+
+            card.className =
+                'generation-card';
+
+            card.id =
+                'generationIndicator';
+
+            card.innerHTML = `
+                <div class="generation-top">
+                    <div class="generation-model">
+                        <i class="fa-solid fa-microchip"></i>
+                        ${escapeHtml(
+                            state.selectedModelName
+                        )}
+                    </div>
+
+                    <div
+                        class="generation-time"
+                        id="generationTimer"
+                    >
+                        0.00s
+                    </div>
+                </div>
+
+                <div
+                    class="generation-status"
+                    id="generationStatus"
+                >
+                    Preparing...
+                </div>
+
+                <div class="generation-progress">
+                    <div class="generation-progress-inner"></div>
+                </div>
+
+                <button
+                    class="stop-generation"
+                    id="stopGeneration"
+                    type="button"
+                >
+                    <i class="fa-solid fa-stop"></i>
+                    Stop generation
+                </button>
+            `;
+
+            elements.chat.appendChild(card);
+
+            document
+                .getElementById(
+                    'stopGeneration'
+                )
+                .addEventListener(
+                    'click',
+                    stopGeneration
+                );
+        }
+
+        function startGenerationIndicator() {
+            createGenerationIndicator();
+
+            state.generationStartedAt =
+                performance.now();
+
+            state.generationTimer =
+                setInterval(() => {
+                    const elapsed =
+                        (
+                            performance.now() -
+                            state.generationStartedAt
+                        ) / 1000;
+
+                    const timer =
+                        document.getElementById(
+                            'generationTimer'
+                        );
+
+                    if (timer) {
+                        timer.textContent =
+                            elapsed.toFixed(2) +
+                            's';
+                    }
+
+                    const status =
+                        document.getElementById(
+                            'generationStatus'
+                        );
+
+                    if (!status) {
+                        return;
+                    }
+
+                    if (elapsed < 1) {
+                        status.textContent =
+                            'Thinking...';
+                    } else if (
+                        state.searchEnabled &&
+                        elapsed < 3
+                    ) {
+                        status.textContent =
+                            'Searching...';
+                    } else {
+                        status.textContent =
+                            'Generating...';
+                    }
+                }, 50);
+        }
+
+        function finishGenerationIndicator() {
+            if (state.generationTimer) {
+                clearInterval(
+                    state.generationTimer
+                );
+
+                state.generationTimer =
+                    null;
+            }
+
+            const indicator =
+                document.getElementById(
+                    'generationIndicator'
+                );
+
+            if (indicator) {
+                indicator.remove();
+            }
+
+            state.generating = false;
+            state.controller = null;
+        }
+
+        function stopGeneration() {
+            if (!state.generating) {
+                return;
+            }
+
+            if (state.controller) {
+                state.controller.abort();
+            }
+
+            finishGenerationIndicator();
+
+            showToast(
+                'Generation stopped.'
+            );
+        }
+
+        function createResponseInfo(
+            message
+        ) {
+            const container =
+                document.createElement(
+                    'div'
+                );
+
+            container.className =
+                'message-meta';
+
+            const model =
+                message.model ||
+                'Unknown';
+
+            const effort =
+                message.effort ||
+                'medium';
 
             const elapsed =
-                (performance.now() -
-                    state.generationStartedAt) / 1000;
+                typeof message.elapsedSeconds ===
+                'number'
+                    ? message.elapsedSeconds
+                    : 0;
 
-            const timer =
-                document.getElementById('generationTimer');
+            const charged =
+                typeof message.pointsCharged ===
+                'number'
+                    ? message.pointsCharged
+                    : 0;
 
-            if (timer) {
+            const remaining =
+                typeof message.remainingPoints ===
+                'number'
+                    ? message.remainingPoints
+                    : state.points;
 
-                timer.textContent =
-                    elapsed.toFixed(1) + 's';
-            }
+            container.innerHTML = `
+                <span class="response-info-item">
+                    Model:
+                    <strong>
+                        ${escapeHtml(model)}
+                    </strong>
+                </span>
 
-        }, 100);
+                <span class="response-info-item">
+                    Effort:
+                    <strong>
+                        ${escapeHtml(
+                            capitalize(effort)
+                        )}
+                    </strong>
+                </span>
 
-    setTimeout(() => {
+                <span class="response-info-item">
+                    Time:
+                    <strong>
+                        ${elapsed.toFixed(2)}s
+                    </strong>
+                </span>
 
-        if (state.generating) {
-            updateGenerationStatus('Processing', 'spinner');
+                <span class="response-info-item">
+                    Used:
+                    <strong class="points-used">
+                        ${charged.toFixed(2)}
+                    </strong>
+                    points
+                </span>
+
+                <span class="response-info-item">
+                    Remaining:
+                    <strong class="points-left">
+                        ${remaining.toFixed(2)}
+                    </strong>
+                    points
+                </span>
+            `;
+
+            return container;
         }
 
-    }, 500);
+        function createMessageElement(
+            message
+        ) {
+            const wrapper =
+                document.createElement(
+                    'div'
+                );
 
-    if (state.searchEnabled) {
+            wrapper.className =
+                `message ${message.role}`;
 
-        setTimeout(() => {
+            const bubble =
+                document.createElement(
+                    'div'
+                );
 
-            if (state.generating) {
-                updateGenerationStatus(
-                    'Searching',
-                    'search'
+            bubble.className =
+                'message-bubble';
+
+            const content =
+                document.createElement(
+                    'div'
+                );
+
+            content.className =
+                'message-content';
+
+            if (message.role === 'assistant') {
+                content.innerHTML =
+                    renderMarkdown(
+                        message.text
+                    );
+
+                setupCodeButtons(content);
+
+                if (
+                    message.model ||
+                    typeof message.elapsedSeconds ===
+                    'number'
+                ) {
+                    bubble.appendChild(
+                        content
+                    );
+
+                    bubble.appendChild(
+                        createResponseInfo(
+                            message
+                        )
+                    );
+
+                    wrapper.appendChild(
+                        bubble
+                    );
+
+                    return wrapper;
+                }
+            } else {
+                content.textContent =
+                    message.text;
+            }
+
+            bubble.appendChild(content);
+
+            wrapper.appendChild(
+                bubble
+            );
+
+            return wrapper;
+        }
+
+        function renderMessage(
+            message
+        ) {
+            const element =
+                createMessageElement(
+                    message
+                );
+
+            elements.chat.appendChild(
+                element
+            );
+
+            window.scrollTo({
+                top:
+                    document.body.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        function renderChat() {
+            elements.chat.innerHTML =
+                '';
+
+            if (
+                state.currentChat.length > 0
+            ) {
+                elements.welcome.classList.add(
+                    'hidden'
+                );
+            } else {
+                elements.welcome.classList.remove(
+                    'hidden'
                 );
             }
 
-        }, 850);
-    }
+            for (
+                const message of
+                state.currentChat
+            ) {
+                renderMessage(message);
+            }
+        }
 
-    setTimeout(() => {
+        function renderMarkdown(text) {
+            if (
+                typeof marked ===
+                'undefined'
+            ) {
+                return escapeHtml(text)
+                    .replace(
+                        /\n/g,
+                        '<br>'
+                    );
+            }
 
-        if (state.generating) {
-
-            updateGenerationStatus(
-                'Generating response',
-                'generate'
+            return marked.parse(
+                text || ''
             );
         }
 
-    }, state.searchEnabled ? 1800 : 1000);
-}
+        function setupCodeButtons(
+            container
+        ) {
+            container
+                .querySelectorAll(
+                    'pre'
+                )
+                .forEach(pre => {
+                    const code =
+                        pre.querySelector(
+                            'code'
+                        );
 
+                    if (!code) {
+                        return;
+                    }
 
-function finishGenerationIndicator() {
+                    if (
+                        typeof hljs !==
+                        'undefined'
+                    ) {
+                        hljs.highlightElement(
+                            code
+                        );
+                    }
 
-    if (state.generationTimer) {
+                    const wrapper =
+                        document.createElement(
+                            'div'
+                        );
 
-        clearInterval(
-            state.generationTimer
-        );
+                    wrapper.className =
+                        'code-wrapper';
 
-        state.generationTimer = null;
-    }
+                    pre.parentNode.insertBefore(
+                        wrapper,
+                        pre
+                    );
 
-    const indicator =
-        document.getElementById('generationMessage');
+                    wrapper.appendChild(
+                        pre
+                    );
 
-    if (indicator) {
-        indicator.remove();
-    }
-}
+                    const button =
+                        document.createElement(
+                            'button'
+                        );
 
+                    button.className =
+                        'copy-code';
 
-function stopGeneration() {
+                    button.type =
+                        'button';
 
-    if (!state.generating) {
-        return;
-    }
+                    button.textContent =
+                        'Copy';
 
-    if (state.controller) {
+                    button.addEventListener(
+                        'click',
+                        async () => {
+                            try {
+                                await navigator.clipboard.writeText(
+                                    code.innerText
+                                );
 
-        state.controller.abort();
-    }
+                                button.textContent =
+                                    'Copied';
 
-    state.generating = false;
+                                setTimeout(
+                                    () => {
+                                        button.textContent =
+                                            'Copy';
+                                    },
+                                    1500
+                                );
+                            } catch {
+                                showToast(
+                                    'Could not copy code.'
+                                );
+                            }
+                        }
+                    );
 
-    finishGenerationIndicator();
+                    wrapper.appendChild(
+                        button
+                    );
+                });
+        }
 
-    sendButton.disabled = false;
+        function escapeHtml(
+            value
+        ) {
+            return String(value)
+                .replace(
+                    /&/g,
+                    '&amp;'
+                )
+                .replace(
+                    /</g,
+                    '&lt;'
+                )
+                .replace(
+                    />/g,
+                    '&gt;'
+                )
+                .replace(
+                    /"/g,
+                    '&quot;'
+                )
+                .replace(
+                    /'/g,
+                    '&#039;'
+                );
+        }
 
-    sendButton.innerHTML =
-        '<i class="fa-solid fa-arrow-up"></i>';
+        async function sendMessage() {
+            if (state.generating) {
+                return;
+            }
 
-    showToast('Generation stopped.');
-}
+            const text =
+                elements.messageInput.value
+                    .trim();
 
+            if (!text) {
+                return;
+            }
 
-/* =========================
-   SEND MESSAGE
-========================= */
+            if (!state.authenticated) {
+                showToast(
+                    'Add your API key in Settings first.'
+                );
 
-sendButton.addEventListener('click', sendMessage);
+                return;
+            }
 
+            if (
+                Number(state.points || 0) <=
+                0
+            ) {
+                showToast(
+                    'You do not have enough points.'
+                );
 
-async function sendMessage() {
+                return;
+            }
 
-    if (state.generating) {
-        return;
-    }
+            const userMessage = {
+                role: 'user',
+                text
+            };
 
-    const message =
-        messageInput.value.trim();
+            state.currentChat.push(
+                userMessage
+            );
 
-    if (!message && state.attachments.length === 0) {
-        return;
-    }
+            elements.messageInput.value =
+                '';
 
-    if (!state.authenticated) {
+            elements.welcome.classList.add(
+                'hidden'
+            );
 
-        authOverlay.classList.add('show');
+            renderMessage(
+                userMessage
+            );
 
-        return;
-    }
+            state.generating = true;
 
-    if (Number(state.points) <= 0) {
+            state.controller =
+                new AbortController();
 
-        showError(
-            'You do not have enough RDT Points.'
-        );
+            startGenerationIndicator();
 
-        return;
-    }
+            const clientStartedAt =
+                Date.now();
 
-    state.generating = true;
+            try {
+                const response =
+                    await fetch(
+                        '/api/chat',
+                        {
+                            method: 'POST',
 
-    state.controller =
-        new AbortController();
+                            headers: {
+                                'Content-Type':
+                                    'application/json'
+                            },
 
-    sendButton.disabled = true;
+                            signal:
+                                state.controller
+                                    .signal,
 
-    sendButton.innerHTML =
-        '<i class="fa-solid fa-stop"></i>';
+                            body: JSON.stringify({
+                                userId:
+                                    state.userId,
 
-    /*
-     * Add user message.
-     */
+                                message:
+                                    text,
 
-    const userMessage = {
-        role: 'user',
-        text: message,
-        time: getCurrentTime()
-    };
+                                history:
+                                    state.currentChat
+                                        .slice(
+                                            0,
+                                            -1
+                                        ),
 
-    state.currentChat.push(userMessage);
+                                files:
+                                    state.attachments,
 
-    renderCurrentChat();
+                                model:
+                                    state.selectedModel,
 
-    messageInput.value = '';
+                                effort:
+                                    state.selectedEffort,
 
-    messageInput.style.height = 'auto';
+                                search:
+                                    state.searchEnabled,
 
-    /*
-     * Keep a copy of attachments for the request.
-     */
+                                clientStartedAt
+                            })
+                        }
+                    );
 
-    const filesForRequest =
-        state.attachments.map(file => ({
-            name: file.name,
-            type: file.type,
-            data: file.data
-        }));
+                const data =
+                    await response.json();
 
-    /*
-     * Clear the UI attachments.
-     */
+                if (!response.ok ||
+                    !data.success) {
+                    throw new Error(
+                        data.error ||
+                        'Generation failed.'
+                    );
+                }
 
-    state.attachments = [];
+                const serverElapsed =
+                    typeof data.elapsedSeconds ===
+                    'number'
+                        ? data.elapsedSeconds
+                        : (
+                            (
+                                Date.now() -
+                                clientStartedAt
+                            ) / 1000
+                        );
 
-    renderAttachments();
+                const pointsCharged =
+                    typeof data.pointsCharged ===
+                    'number'
+                        ? data.pointsCharged
+                        : 0;
 
-    /*
-     * Show generation indicators.
-     */
+                const remainingPoints =
+                    typeof data.remainingPoints ===
+                    'number'
+                        ? data.remainingPoints
+                        : state.points;
 
-    startGenerationIndicator();
+                updateStats(
+                    remainingPoints,
+                    data.totalUsage,
+                    data.totalUsageSeconds
+                );
 
-    const startedAt =
-        performance.now();
+                const assistantMessage = {
+                    role: 'assistant',
 
-    try {
-
-        /*
-         * Send the complete conversation history.
-         *
-         * The backend can decide how much history it wants
-         * to actually send to the model.
-         */
-
-        const history =
-            state.currentChat
-                .slice(0, -1)
-                .map(item => ({
-                    role:
-                        item.role === 'user'
-                            ? 'user'
-                            : 'model',
-                    text: item.text || '',
-                    files: item.files || []
-                }));
-
-        const response =
-            await fetch('/api/chat', {
-                method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-
-                body: JSON.stringify({
-
-                    userId: state.userId,
-
-                    message,
-
-                    files: filesForRequest,
-
-                    history,
+                    text:
+                        data.reply ||
+                        'The AI returned an empty response.',
 
                     model:
-                        state.selectedModel,
+                        data.modelName ||
+                        state.selectedModelName,
+
+                    effort:
+                        data.effort ||
+                        state.selectedEffort,
+
+                    elapsedSeconds:
+                        serverElapsed,
+
+                    pointsCharged:
+                        pointsCharged,
+
+                    remainingPoints:
+                        remainingPoints,
+
+                    time:
+                        serverElapsed.toFixed(2) +
+                        's'
+                };
+
+                state.currentChat.push(
+                    assistantMessage
+                );
+
+                finishGenerationIndicator();
+
+                renderMessage(
+                    assistantMessage
+                );
+
+                state.attachments = [];
+
+                renderAttachments();
+            } catch (error) {
+                if (
+                    error?.name ===
+                    'AbortError'
+                ) {
+                    return;
+                }
+
+                console.error(error);
+
+                finishGenerationIndicator();
+
+                const errorMessage = {
+                    role: 'assistant',
+
+                    text:
+                        `Error: ${
+                            error?.message ||
+                            'Something went wrong.'
+                        }`,
+
+                    model:
+                        state.selectedModelName,
 
                     effort:
                         state.selectedEffort,
 
-                    search:
-                        state.searchEnabled,
+                    elapsedSeconds:
+                        0,
 
-                    /*
-                     * This is only for UI/diagnostics.
-                     * The server MUST calculate billing time
-                     * itself and must NOT trust this value.
-                     */
+                    pointsCharged:
+                        0,
 
-                    clientStartedAt:
-                        startedAt
+                    remainingPoints:
+                        state.points
+                };
 
-                }),
+                state.currentChat.push(
+                    errorMessage
+                );
 
-                signal:
-                    state.controller.signal
-            });
-
-
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
+                renderMessage(
+                    errorMessage
+                );
+            }
         }
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error ||
-                `Server returned ${response.status}`
-            );
-        }
-
-
-        const elapsed =
-            (performance.now() -
-                startedAt) / 1000;
-
-
-        finishGenerationIndicator();
-
-
-        const assistantMessage = {
-
-            role: 'assistant',
-
-            text:
-                data.reply ||
-                'The AI returned an empty response.',
-
-            model:
-                state.selectedModelName,
-
-            time:
-                elapsed.toFixed(2) + 's'
-        };
-
-
-        state.currentChat.push(
-            assistantMessage
+        elements.sendButton.addEventListener(
+            'click',
+            sendMessage
         );
 
+        elements.messageInput.addEventListener(
+            'keydown',
+            event => {
+                if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey
+                ) {
+                    event.preventDefault();
 
-        /*
-         * Use server-calculated points.
-         */
-
-        if (
-            typeof data.remainingPoints ===
-            'number'
-        ) {
-
-            state.points =
-                data.remainingPoints;
-        }
-
-
-        if (
-            typeof data.totalUsage ===
-            'number'
-        ) {
-
-            state.totalUsage =
-                data.totalUsage;
-        }
-
-
-        updateStats(
-            state.points,
-            state.totalUsage
+                    sendMessage();
+                }
+            }
         );
 
+        async function loadStats() {
+            if (!state.userId) {
+                return;
+            }
 
-        renderCurrentChat();
+            try {
+                const response =
+                    await fetch(
+                        `/api/user/stats/${encodeURIComponent(
+                            state.userId
+                        )}`
+                    );
 
-        await saveCurrentChat();
+                if (!response.ok) {
+                    return;
+                }
 
-    } catch (error) {
+                const data =
+                    await response.json();
 
-        finishGenerationIndicator();
-
-        if (error.name === 'AbortError') {
-
-            return;
+                if (data.success) {
+                    updateStats(
+                        data.points,
+                        data.totalUsage,
+                        data.totalUsageSeconds
+                    );
+                }
+            } catch (error) {
+                console.error(
+                    'Failed to load stats:',
+                    error
+                );
+            }
         }
 
-        /*
-         * If the server says authentication expired,
-         * open the API-key modal.
-         */
+        async function boot() {
+            loadLocalState();
 
-        if (
-            error.message &&
-            (
-                error.message.includes('Authenticate') ||
-                error.message.includes('authenticated') ||
-                error.message.includes('Access denied')
-            )
-        ) {
+            if (state.userId &&
+                state.apiKey) {
+                const verified =
+                    await verifyKey();
 
-            state.authenticated = false;
+                if (verified) {
+                    await loadStats();
+                    return;
+                }
+            }
 
-            authOverlay.classList.add('show');
-
-            showToast(
-                'Authentication required.'
-            );
-
-            return;
+            await initUser();
         }
 
-        /*
-         * If the request failed, remove the user message
-         * that was added for this failed request.
-         */
-
-        if (
-            state.currentChat.length > 0 &&
-            state.currentChat[state.currentChat.length - 1] ===
-                userMessage
-        ) {
-
-            state.currentChat.pop();
-        }
-
-        renderCurrentChat();
-
-        showError(
-            error.message ||
-            'Failed to generate a response.'
-        );
-
-    } finally {
-
-        state.generating = false;
-
-        state.controller = null;
-
-        sendButton.disabled = false;
-
-        sendButton.innerHTML =
-            '<i class="fa-solid fa-arrow-up"></i>';
-    }
-}
-
-
-/* =========================
-   SAVE CHATS
-========================= */
-
-async function saveCurrentChat() {
-
-    if (state.currentChat.length === 0) {
-        return;
-    }
-
-    /*
-     * The backend currently stores the whole chat.
-     */
-
-    const title =
-        state.currentChat
-            .find(message => message.role === 'user')
-            ?.text
-            ?.slice(0, 50)
-            || 'New Chat';
-
-
-    const chatObject = {
-
-        id:
-            state.currentChatId ||
-            createId(),
-
-        title,
-
-        messages:
-            state.currentChat,
-
-        updatedAt:
-            new Date().toISOString()
-    };
-
-
-    state.currentChatId =
-        chatObject.id;
-
-
-    const existingIndex =
-        state.chats.findIndex(
-            chat => chat.id === chatObject.id
-        );
-
-
-    if (existingIndex >= 0) {
-
-        state.chats[existingIndex] =
-            chatObject;
-
-    } else {
-
-        state.chats.unshift(
-            chatObject
-        );
-    }
-
-
-    /*
-     * Avoid sending extremely large chat history
-     * accidentally.
-     */
-
-    const chatsToSave =
-        state.chats.slice(0, 50);
-
-
-    try {
-
-        await apiRequest('/api/user/save-chats', {
-
-            method: 'POST',
-
-            body: JSON.stringify({
-
-                userId:
-                    state.userId,
-
-                chats:
-                    chatsToSave
-            })
-        });
-
-        renderHistory();
-
-    } catch {
-        /*
-         * The chat remains locally visible even if
-         * saving fails.
-         */
-    }
-}
-
-
-/* =========================
-   HISTORY
-========================= */
-
-function renderHistory() {
-
-    historyList.innerHTML = '';
-
-    state.chats.forEach(chat => {
-
-        const button =
-            document.createElement('button');
-
-        button.className =
-            'history-item';
-
-        button.textContent =
-            chat.title ||
-            'Untitled Chat';
-
-        button.addEventListener('click', () => {
-
-            loadChat(chat);
-
-            sidebar.classList.remove('open');
-        });
-
-        historyList.appendChild(button);
-    });
-}
-
-
-function loadChat(chat) {
-
-    state.currentChatId =
-        chat.id;
-
-    state.currentChat =
-        Array.isArray(chat.messages)
-            ? chat.messages
-            : [];
-
-    renderCurrentChat();
-}
-
-
-/* =========================
-   HELPERS
-========================= */
-
-function getCurrentTime() {
-
-    return new Date().toLocaleTimeString(
-        [],
-        {
-            hour: '2-digit',
-            minute: '2-digit'
-        }
-    );
-}
-
-
-function createId() {
-
-    if (
-        window.crypto &&
-        crypto.randomUUID
-    ) {
-
-        return crypto.randomUUID();
-    }
-
-    return (
-        Date.now().toString(36) +
-        Math.random().toString(36).slice(2)
-    );
-}
-
-
-function escapeHTML(value) {
-
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
-
-
-function scrollToBottom() {
-
-    requestAnimationFrame(() => {
-
-        chatContainer.scrollTop =
-            chatContainer.scrollHeight;
-    });
-}
-
-
-/* =========================
-   AUTH EVENTS
-========================= */
-
-verifyKeyButton.addEventListener(
-    'click',
-    () => verifyKey()
-);
-
-
-apiKeyInput.addEventListener(
-    'keydown',
-    event => {
-
-        if (event.key === 'Enter') {
-            verifyKey();
-        }
-    }
-);
-
-
-document.getElementById('discordButton')
-    .addEventListener('click', () => {
-
-        /*
-         * Replace this with your actual Discord invite
-         * if you have one.
-         */
-
-        showToast(
-            'Use the RDT-AI Discord server to generate your key.'
-        );
-    });
-
-
-/* =========================
-   ERROR EVENTS
-========================= */
-
-document.getElementById('closeErrorButton')
-    .addEventListener('click', () => {
-
-        errorOverlay.classList.remove('show');
-    });
-
-
-errorOverlay.addEventListener(
-    'click',
-    event => {
-
-        if (event.target === errorOverlay) {
-            errorOverlay.classList.remove('show');
-        }
-    }
-);
-
-
-/* =========================
-   INITIALIZATION
-========================= */
-
-updateSettings();
-
-renderAttachments();
-
-initUser();
-
-</script>
+        boot();
+    </script>
 
 </body>
 </html>

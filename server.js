@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_DIR = path.join(__dirname, 'Public');
 const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
 const USERS_FILE = path.join(__dirname, 'users.json');
 

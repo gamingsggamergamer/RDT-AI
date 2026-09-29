@@ -2,604 +2,3136 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  >
+
   <title>RDT-AI Studio</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+  >
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css"
+  >
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.2/marked.min.js"></script>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/lua.min.js"></script>
-  
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100dvh; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    .app-wrapper { display: flex; width: 100%; height: 100dvh; position: relative; overflow: hidden; }
+    html,
+    body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+    }
 
-    .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background: rgba(0, 0, 0, 0.6); z-index: 999; }
-    .sidebar-overlay.active { display: block; }
+    button,
+    input,
+    textarea,
+    select {
+      font-family: inherit;
+    }
 
-    .sidebar { width: 260px; background-color: #181818; border-right: 2px solid #2a2a2a; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s ease; position: fixed; top: 0; bottom: 0; left: 0; z-index: 1000; height: 100dvh; transform: translateX(-100%); }
-    .sidebar.open { transform: translateX(0); }
-    
-    .sidebar-header { padding: 15px; border-bottom: 1px solid #2a2a2a; display: flex; justify-content: space-between; align-items: center; }
-    .close-sidebar-btn { background: transparent; border: none; color: #aaa; font-size: 18px; cursor: pointer; }
-    .new-chat-btn { width: 100%; background: #2563eb; color: #fff; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
-    .chat-history { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .history-item { padding: 10px; background: #222; border-radius: 6px; cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; }
-    .history-item.active { border-color: #2563eb; background: #222b3e; }
-    .history-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; margin-right: 8px; }
-    .edit-title-btn { background: transparent; border: none; color: #888; cursor: pointer; font-size: 12px; }
+    .app-wrapper {
+      display: flex;
+      width: 100%;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
 
-    .sidebar-footer { padding: 15px; border-top: 1px solid #2a2a2a; }
-    .settings-btn { width: 100%; background: transparent; color: #aaa; border: 1px solid #333; padding: 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 999;
+    }
 
-    .main-content { flex: 1; display: flex; flex-direction: column; width: 100%; height: 100dvh; background-color: #121212; position: relative; z-index: 1; overflow: hidden; }
-    
-    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #1e1e1e; border-bottom: 2px solid #2a2a2a; gap: 6px; height: 50px; flex-shrink: 0; width: 100%; overflow-x: auto; }
-    .bar-left { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .menu-toggle { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 4px; }
-    
-    .model-selector { display: flex; align-items: center; gap: 4px; background: #2a2a2a; padding: 4px 8px; border-radius: 6px; border: 1px solid #444; font-size: 11px; font-weight: bold; flex-shrink: 0; }
-    .model-selector select { background: transparent; border: none; color: #fff; font-weight: bold; outline: none; cursor: pointer; font-size: 11px; max-width: 100px; }
-    
-    .stats-container { display: flex; gap: 4px; flex-shrink: 0; }
-    .stat-badge { background: #2563eb; padding: 4px 6px; border-radius: 6px; font-weight: bold; font-size: 10px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .stat-badge.usage { background: #059669; }
+    .sidebar-overlay.active {
+      display: block;
+    }
 
-    .chat-container { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 0; }
-    .message { max-width: 90%; padding: 10px 14px; border-radius: 8px; line-height: 1.5; word-wrap: break-word; font-size: 13px; }
-    .message.user { align-self: flex-end; background-color: #2563eb; color: #fff; white-space: pre-wrap; }
-    .message.model { align-self: flex-start; background-color: #1e1e1e; border: 1px solid #333; color: #e2e8f0; width: 100%; }
+    .sidebar {
+      width: 260px;
+      background-color: #181818;
+      border-right: 2px solid #2a2a2a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s ease;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1000;
+      height: 100dvh;
+      transform: translateX(-100%);
+    }
 
-    .code-block-wrapper { position: relative; margin: 10px 0; border: 1px solid #333; border-radius: 6px; overflow: hidden; }
-    .code-header { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 6px 12px; font-size: 11px; color: #888; border-bottom: 1px solid #333; }
-    .copy-btn { background: #2a2a2a; color: #2563eb; border: 1px solid #333; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11px; display: flex; align-items: center; gap: 4px; }
-    .copy-btn:hover { background: #2563eb; color: #fff; }
+    .sidebar.open {
+      transform: translateX(0);
+    }
 
-    .message.model pre { background: #181818; padding: 10px; margin: 0; overflow-x: auto; }
-    .message.model code { font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; }
-    .message.model p { margin-bottom: 6px; }
-    .message.model ul, .message.model ol { margin-left: 18px; margin-bottom: 6px; }
+    .sidebar-header {
+      padding: 15px;
+      border-bottom: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-    .thinking-box { display: flex; align-items: center; gap: 8px; color: #3b82f6; font-weight: bold; font-size: 12px; }
-    .pulse-dot { width: 8px; height: 8px; background-color: #3b82f6; border-radius: 50%; animation: pulse 1s infinite alternate; }
-    @keyframes pulse { 0% { opacity: 0.3; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); } }
+    .sidebar-header h3 {
+      font-size: 15px;
+    }
 
-    .attachments-preview { display: flex; gap: 8px; padding: 6px 12px; background: #181818; overflow-x: auto; border-top: 1px solid #2a2a2a; flex-shrink: 0; }
-    .preview-item { position: relative; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; border: 1px solid #444; flex-shrink: 0; }
-    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
-    .remove-file { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.8); color: #fff; border: none; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; cursor: pointer; }
+    .close-sidebar-btn {
+      background: transparent;
+      border: none;
+      color: #aaa;
+      font-size: 18px;
+      cursor: pointer;
+    }
 
-    .input-container { padding: 8px 10px; background-color: #1e1e1e; border-top: 2px solid #2a2a2a; display: flex; gap: 6px; align-items: center; width: 100%; flex-shrink: 0; box-sizing: border-box; margin-bottom: env(safe-area-inset-bottom); }
-    .file-upload-btn { background: #2a2a2a; color: #aaa; border: 1px solid #444; padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; height: 40px; }
-    .input-container textarea { flex: 1; background-color: #2a2a2a; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 8px; resize: none; height: 40px; font-size: 13px; outline: none; line-height: 20px; box-sizing: border-box; }
-    .send-icon-btn { background-color: #10b981; color: white; border: none; width: 40px; height: 40px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
-    .send-icon-btn:disabled { background-color: #444; cursor: not-allowed; }
+    .new-chat-btn {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
 
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 2000; }
-    .modal-card { background: #1e1e1e; padding: 20px; border-radius: 12px; text-align: center; max-width: 380px; border: 2px solid #333; width: 90%; }
-    .discord-btn { display: inline-block; background: #5865F2; color: #fff; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; margin: 12px 0; font-size: 13px; }
-    .key-input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; text-align: center; font-size: 14px; }
-    .submit-btn { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
-    .retry-btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-    .hidden { display: none !important; }
+    .new-chat-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .chat-history {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      padding: 10px;
+      background: #222;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #333;
+    }
+
+    .history-item.active {
+      border-color: #2563eb;
+      background: #222b3e;
+    }
+
+    .history-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      margin-right: 8px;
+    }
+
+    .edit-title-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .sidebar-footer {
+      padding: 15px;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    .settings-btn {
+      width: 100%;
+      background: transparent;
+      color: #aaa;
+      border: 1px solid #333;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background-color: #121212;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #1e1e1e;
+      border-bottom: 2px solid #2a2a2a;
+      gap: 8px;
+      min-height: 54px;
+      flex-shrink: 0;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .bar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .menu-toggle {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .model-selector,
+    .effort-selector {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #2a2a2a;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      font-size: 11px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .model-selector select,
+    .effort-selector select {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-weight: bold;
+      outline: none;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .model-selector select option,
+    .effort-selector select option {
+      background: #222;
+      color: #fff;
+    }
+
+    .stats-container {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .stat-badge {
+      background: #2563eb;
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-badge.usage {
+      background: #059669;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .message {
+      max-width: 90%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      line-height: 1.5;
+      word-wrap: break-word;
+      font-size: 13px;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background-color: #2563eb;
+      color: #fff;
+      white-space: pre-wrap;
+    }
+
+    .message.model {
+      align-self: flex-start;
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      color: #e2e8f0;
+      width: 100%;
+    }
+
+    .message-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .message-attachments img {
+      max-width: 240px;
+      max-height: 240px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      object-fit: contain;
+    }
+
+    .code-block-wrapper {
+      position: relative;
+      margin: 10px 0;
+      border: 1px solid #333;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #222;
+      padding: 6px 12px;
+      font-size: 11px;
+      color: #888;
+      border-bottom: 1px solid #333;
+    }
+
+    .copy-btn {
+      background: #2a2a2a;
+      color: #2563eb;
+      border: 1px solid #333;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .copy-btn:hover {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .message.model pre {
+      background: #181818;
+      padding: 10px;
+      margin: 0;
+      overflow-x: auto;
+    }
+
+    .message.model code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .message.model p {
+      margin-bottom: 6px;
+    }
+
+    .message.model ul,
+    .message.model ol {
+      margin-left: 18px;
+      margin-bottom: 6px;
+    }
+
+    .thinking-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #3b82f6;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #3b82f6;
+      border-radius: 50%;
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 0.3;
+        transform: scale(0.8);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1.2);
+      }
+    }
+
+    .response-info {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #333;
+      color: #777;
+      font-size: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .attachments-preview {
+      display: flex;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #181818;
+      overflow-x: auto;
+      border-top: 1px solid #2a2a2a;
+      flex-shrink: 0;
+    }
+
+    .preview-item {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #444;
+      flex-shrink: 0;
+      background: #222;
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-file {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      font-size: 10px;
+      text-align: center;
+      padding: 3px;
+    }
+
+    .remove-file {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .input-container {
+      padding: 8px 10px;
+      background-color: #1e1e1e;
+      border-top: 2px solid #2a2a2a;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      margin-bottom: env(safe-area-inset-bottom);
+    }
+
+    .file-upload-btn {
+      background: #2a2a2a;
+      color: #aaa;
+      border: 1px solid #444;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .input-container textarea {
+      flex: 1;
+      background-color: #2a2a2a;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px;
+      resize: none;
+      height: 40px;
+      font-size: 13px;
+      outline: none;
+      line-height: 20px;
+      box-sizing: border-box;
+    }
+
+    .input-container textarea::placeholder {
+      color: #777;
+    }
+
+    .send-icon-btn {
+      background-color: #10b981;
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .send-icon-btn:hover {
+      background-color: #059669;
+    }
+
+    .send-icon-btn:disabled {
+      background-color: #444;
+      cursor: not-allowed;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+
+    .modal-card {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 380px;
+      border: 2px solid #333;
+      width: 90%;
+    }
+
+    .discord-btn {
+      display: inline-block;
+      background: #5865F2;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+
+    .key-input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #222;
+      color: #fff;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .submit-btn {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+    }
+
+    .retry-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .top-bar {
+        padding: 6px;
+      }
+
+      .model-selector,
+      .effort-selector {
+        padding: 5px 6px;
+      }
+
+      .model-selector select {
+        max-width: 105px;
+      }
+
+      .effort-selector select {
+        max-width: 65px;
+      }
+
+      .stats-container {
+        margin-left: auto;
+      }
+
+      .stat-badge {
+        font-size: 9px;
+        padding: 5px;
+      }
+
+      .message {
+        max-width: 96%;
+        font-size: 13px;
+      }
+
+      .message.model {
+        width: 100%;
+      }
+
+      .input-container {
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+    }
   </style>
 </head>
+
 <body>
 
   <div class="app-wrapper">
-    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <div
+      class="sidebar-overlay"
+      id="sidebar-overlay"
+      onclick="closeSidebar()"
+    ></div>
 
     <div class="sidebar" id="sidebar">
+
       <div>
+
         <div class="sidebar-header">
-          <h3><i class="fa-solid fa-cube"></i> RDT-AI Studio</h3>
-          <button class="close-sidebar-btn" onclick="closeSidebar()"><i class="fa-solid fa-xmark"></i></button>
+          <h3>
+            <i class="fa-solid fa-cube"></i>
+            RDT-AI Studio
+          </h3>
+
+          <button
+            class="close-sidebar-btn"
+            onclick="closeSidebar()"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
+
         <div style="padding: 10px;">
-          <button class="new-chat-btn" onclick="createNewChat()"><i class="fa-solid fa-plus"></i> New Chat</button>
+          <button
+            class="new-chat-btn"
+            onclick="createNewChat()"
+          >
+            <i class="fa-solid fa-plus"></i>
+            New Chat
+          </button>
         </div>
-        <div class="chat-history" id="chat-history"></div>
+
+        <div
+          class="chat-history"
+          id="chat-history"
+        ></div>
+
       </div>
+
       <div class="sidebar-footer">
-        <button class="settings-btn" onclick="openSettings()"><i class="fa-solid fa-gear"></i> Settings</button>
+
+        <button
+          class="settings-btn"
+          onclick="openSettings()"
+        >
+          <i class="fa-solid fa-gear"></i>
+          Settings
+        </button>
+
       </div>
+
     </div>
 
     <div class="main-content">
+
       <div class="top-bar">
+
         <div class="bar-left">
-          <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+
+          <button
+            class="menu-toggle"
+            onclick="toggleSidebar()"
+          >
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
           <div class="model-selector">
-            <i class="fa-brands fa-google" style="color: #ea4335;"></i>
+
+            <i
+              id="model-icon"
+              class="fa-brands fa-google"
+              style="color:#ea4335;"
+            ></i>
+
             <select id="model-select">
-              <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+              <option value="gemini-3.6-flash">
+                Gemini 3.6 Flash
+              </option>
+
+              <option value="stealth/space-bunny-alpha">
+                Space Bunny Alpha
+              </option>
             </select>
+
           </div>
+
+          <div class="effort-selector">
+
+            <i class="fa-solid fa-gauge-high"></i>
+
+            <select id="effort-select">
+
+              <option value="low">
+                Low
+              </option>
+
+              <option value="medium" selected>
+                Medium
+              </option>
+
+              <option value="high">
+                High
+              </option>
+
+            </select>
+
+          </div>
+
         </div>
+
         <div class="stats-container">
-          <div class="stat-badge"><i class="fa-solid fa-coins"></i> Points: <span id="points-count">0</span></div>
-          <div class="stat-badge usage"><i class="fa-solid fa-chart-line"></i> Used: <span id="usage-count">0</span></div>
+
+          <div class="stat-badge">
+            <i class="fa-solid fa-coins"></i>
+            Points:
+            <span id="points-count">0</span>
+          </div>
+
+          <div class="stat-badge usage">
+            <i class="fa-solid fa-chart-line"></i>
+            Used:
+            <span id="usage-count">0</span>
+          </div>
+
         </div>
+
       </div>
 
-      <div class="chat-container" id="chat-box"></div>
+      <div
+        class="chat-container"
+        id="chat-box"
+      ></div>
 
-      <div class="attachments-preview hidden" id="attachments-preview"></div>
+      <div
+        class="attachments-preview hidden"
+        id="attachments-preview"
+      ></div>
 
       <div class="input-container">
+
         <label class="file-upload-btn">
+
           <i class="fa-solid fa-paperclip"></i>
-          <input type="file" id="file-input" multiple accept="image/*" style="display: none;" onchange="handleFiles(this.files)">
+
+          <input
+            type="file"
+            id="file-input"
+            multiple
+            accept="image/*"
+            style="display:none;"
+            onchange="handleFiles(this.files)"
+          >
+
         </label>
-        <textarea id="user-input" placeholder="Message"></textarea>
-        <button id="send-btn" class="send-icon-btn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+
+        <textarea
+          id="user-input"
+          placeholder="Message RDT-AI..."
+        ></textarea>
+
+        <button
+          id="send-btn"
+          class="send-icon-btn"
+          onclick="sendMessage()"
+        >
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+
       </div>
+
     </div>
+
   </div>
 
-  <div id="auth-modal" class="modal-overlay">
+  <!-- AUTH MODAL -->
+
+  <div
+    id="auth-modal"
+    class="modal-overlay"
+  >
+
     <div class="modal-card">
-      <i class="fa-brands fa-discord" style="font-size: 40px; color: #5865F2;"></i>
-      <h3 style="margin-top: 8px;">Discord Access Verification</h3>
-      <p style="margin-top: 8px; font-size: 12px; color: #aaa;">Authentication required. Join our server and run <code>/generatekey</code> to get your API Key.</p>
-      
-      <a href="https://discord.gg/X8rebjEeBg" target="_blank" class="discord-btn">
-        <i class="fa-brands fa-discord"></i> Join Discord Server
+
+      <i
+        class="fa-brands fa-discord"
+        style="font-size:40px;color:#5865F2;"
+      ></i>
+
+      <h3 style="margin-top:8px;">
+        Discord Access Verification
+      </h3>
+
+      <p
+        style="margin-top:8px;font-size:12px;color:#aaa;"
+      >
+        Authentication required. Join our server and run
+        <code>/generatekey</code>
+        to get your API Key.
+      </p>
+
+      <a
+        href="https://discord.gg/X8rebjEeBg"
+        target="_blank"
+        class="discord-btn"
+      >
+        <i class="fa-brands fa-discord"></i>
+        Join Discord Server
       </a>
 
       <div>
-        <input type="text" id="api-key-field" class="key-input" placeholder="Paste API Key Here">
+
+        <input
+          type="text"
+          id="api-key-field"
+          class="key-input"
+          placeholder="Paste API Key Here"
+        >
+
       </div>
-      <button onclick="verifyKey()" class="submit-btn">Unlock Access</button>
-      <p id="modal-error" style="color: #ef4444; font-size: 12px; margin-top: 8px;"></p>
+
+      <button
+        onclick="verifyKey()"
+        class="submit-btn"
+      >
+        Unlock Access
+      </button>
+
+      <p
+        id="modal-error"
+        style="color:#ef4444;font-size:12px;margin-top:8px;"
+      ></p>
+
     </div>
+
   </div>
 
-  <div id="error-modal" class="modal-overlay hidden">
+  <!-- ERROR MODAL -->
+
+  <div
+    id="error-modal"
+    class="modal-overlay hidden"
+  >
+
     <div class="modal-card">
-      <i class="fa-solid fa-triangle-exclamation" style="font-size: 40px; color: #ef4444;"></i>
-      <h3 style="margin-top: 8px;">Execution Error</h3>
-      <p id="error-modal-text" style="margin-top: 8px; font-size: 12px; color: #aaa;"></p>
-      <button onclick="retryLastMessage()" class="retry-btn"><i class="fa-solid fa-rotate-right"></i> Retry Request</button>
-      <button onclick="closeErrorModal()" class="submit-btn" style="background: #444; margin-top: 6px;">Close</button>
+
+      <i
+        class="fa-solid fa-triangle-exclamation"
+        style="font-size:40px;color:#ef4444;"
+      ></i>
+
+      <h3 style="margin-top:8px;">
+        Execution Error
+      </h3>
+
+      <p
+        id="error-modal-text"
+        style="margin-top:8px;font-size:12px;color:#aaa;"
+      ></p>
+
+      <button
+        onclick="retryLastMessage()"
+        class="retry-btn"
+      >
+        <i class="fa-solid fa-rotate-right"></i>
+        Retry Request
+      </button>
+
+      <button
+        onclick="closeErrorModal()"
+        class="submit-btn"
+        style="background:#444;margin-top:6px;"
+      >
+        Close
+      </button>
+
     </div>
+
   </div>
 
-  <div id="settings-modal" class="modal-overlay hidden">
+  <!-- SETTINGS -->
+
+  <div
+    id="settings-modal"
+    class="modal-overlay hidden"
+  >
+
     <div class="modal-card">
-      <h3 style="margin-bottom: 12px;"><i class="fa-solid fa-user-gear"></i> Account Profile</h3>
-      <div style="text-align: left; background: #111; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; border: 1px solid #333;">
-        <p><strong>User ID:</strong> <span id="profile-user-id" style="color: #aaa;"></span></p>
-        <p style="margin-top: 6px;"><strong>RDT Points:</strong> <span id="profile-points" style="color: #2563eb; font-weight: bold;"></span></p>
-        <p style="margin-top: 6px;"><strong>Total AI Usage:</strong> <span id="profile-usage" style="color: #059669; font-weight: bold;"></span></p>
+
+      <h3 style="margin-bottom:12px;">
+        <i class="fa-solid fa-user-gear"></i>
+        Account Profile
+      </h3>
+
+      <div
+        style="
+          text-align:left;
+          background:#111;
+          padding:12px;
+          border-radius:8px;
+          font-size:13px;
+          margin-bottom:12px;
+          border:1px solid #333;
+        "
+      >
+
+        <p>
+          <strong>User ID:</strong>
+          <span
+            id="profile-user-id"
+            style="color:#aaa;"
+          ></span>
+        </p>
+
+        <p style="margin-top:6px;">
+          <strong>RDT Points:</strong>
+          <span
+            id="profile-points"
+            style="color:#2563eb;font-weight:bold;"
+          ></span>
+        </p>
+
+        <p style="margin-top:6px;">
+          <strong>Total AI Usage:</strong>
+          <span
+            id="profile-usage"
+            style="color:#059669;font-weight:bold;"
+          ></span>
+        </p>
+
+        <p style="margin-top:6px;">
+          <strong>Model:</strong>
+          <span
+            id="profile-model"
+            style="color:#aaa;"
+          ></span>
+        </p>
+
+        <p style="margin-top:6px;">
+          <strong>Effort:</strong>
+          <span
+            id="profile-effort"
+            style="color:#aaa;"
+          ></span>
+        </p>
+
       </div>
-      <button onclick="closeSettings()" class="submit-btn" style="background: #444;">Close</button>
+
+      <button
+        onclick="logoutLocal()"
+        class="submit-btn"
+        style="background:#dc2626;margin-bottom:6px;"
+      >
+        <i class="fa-solid fa-right-from-bracket"></i>
+        Log Out
+      </button>
+
+      <button
+        onclick="closeSettings()"
+        class="submit-btn"
+        style="background:#444;"
+      >
+        Close
+      </button>
+
     </div>
+
   </div>
 
   <script>
-    function getCookie(name) {
-      const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
-      return v ? v[2] : null;
-    }
-    function setCookie(name, value, days = 3650) {
-      const d = new Date();
-      d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
-      document.cookie = name + "=" + value + ";path=/;expires=" + d.toUTCString() + ";SameSite=Lax";
-    }
 
-    let userId = getCookie('rdt_user_id') || localStorage.getItem('rdt_user_id');
-    if (!userId) {
-      userId = 'usr_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-    }
-    setCookie('rdt_user_id', userId);
-    localStorage.setItem('rdt_user_id', userId);
+    /*
+      ============================================================
+      RDT-AI CLIENT
+      ============================================================
+    */
+
+    const STORAGE_KEYS = {
+      USER_ID: "rdt_user_id",
+      API_KEY: "rdt_api_key",
+      MODEL: "rdt_selected_model",
+      EFFORT: "rdt_selected_effort"
+    };
+
+    let userId = getStoredUserId();
 
     let chats = [];
+
     let activeChatId = null;
+
     let uploadedFiles = [];
+
     let lastFailedPayload = null;
 
+    let currentRequestStartedAt = null;
+
+    /*
+      ============================================================
+      STORAGE
+      ============================================================
+    */
+
+    function getCookie(name) {
+
+      const v = document.cookie.match(
+        "(^|;) ?" + name + "=([^;]*)(;|$)"
+      );
+
+      return v ? decodeURIComponent(v[2]) : null;
+    }
+
+    function setCookie(
+      name,
+      value,
+      days = 3650
+    ) {
+
+      const d = new Date();
+
+      d.setTime(
+        d.getTime() +
+        days * 24 * 60 * 60 * 1000
+      );
+
+      document.cookie =
+        name +
+        "=" +
+        encodeURIComponent(value) +
+        ";path=/;expires=" +
+        d.toUTCString() +
+        ";SameSite=Lax";
+    }
+
+    function getStoredUserId() {
+
+      let id =
+        getCookie(STORAGE_KEYS.USER_ID) ||
+        localStorage.getItem(STORAGE_KEYS.USER_ID);
+
+      if (!id) {
+
+        id =
+          "usr_" +
+          Date.now() +
+          "_" +
+          Math.random()
+            .toString(36)
+            .substring(2, 9);
+
+      }
+
+      setCookie(
+        STORAGE_KEYS.USER_ID,
+        id
+      );
+
+      localStorage.setItem(
+        STORAGE_KEYS.USER_ID,
+        id
+      );
+
+      return id;
+    }
+
+    function getStoredApiKey() {
+
+      return localStorage.getItem(
+        STORAGE_KEYS.API_KEY
+      ) || "";
+    }
+
+    function saveApiKey(apiKey) {
+
+      if (!apiKey) return;
+
+      localStorage.setItem(
+        STORAGE_KEYS.API_KEY,
+        apiKey
+      );
+    }
+
+    function clearApiKey() {
+
+      localStorage.removeItem(
+        STORAGE_KEYS.API_KEY
+      );
+
+    }
+
+    /*
+      ============================================================
+      MODEL + EFFORT
+      ============================================================
+    */
+
+    const modelSelect =
+      document.getElementById("model-select");
+
+    const effortSelect =
+      document.getElementById("effort-select");
+
+    const modelIcon =
+      document.getElementById("model-icon");
+
+    const savedModel =
+      localStorage.getItem(
+        STORAGE_KEYS.MODEL
+      );
+
+    const savedEffort =
+      localStorage.getItem(
+        STORAGE_KEYS.EFFORT
+      );
+
+    if (
+      savedModel === "gemini-3.6-flash" ||
+      savedModel === "stealth/space-bunny-alpha"
+    ) {
+
+      modelSelect.value =
+        savedModel;
+
+    }
+
+    if (
+      savedEffort === "low" ||
+      savedEffort === "medium" ||
+      savedEffort === "high"
+    ) {
+
+      effortSelect.value =
+        savedEffort;
+
+    }
+
+    function updateModelIcon() {
+
+      if (
+        modelSelect.value ===
+        "stealth/space-bunny-alpha"
+      ) {
+
+        modelIcon.className =
+          "fa-solid fa-wand-magic-sparkles";
+
+        modelIcon.style.color =
+          "#a855f7";
+
+      } else {
+
+        modelIcon.className =
+          "fa-brands fa-google";
+
+        modelIcon.style.color =
+          "#ea4335";
+
+      }
+
+    }
+
+    updateModelIcon();
+
+    modelSelect.addEventListener(
+      "change",
+      function() {
+
+        localStorage.setItem(
+          STORAGE_KEYS.MODEL,
+          modelSelect.value
+        );
+
+        updateModelIcon();
+
+      }
+    );
+
+    effortSelect.addEventListener(
+      "change",
+      function() {
+
+        localStorage.setItem(
+          STORAGE_KEYS.EFFORT,
+          effortSelect.value
+        );
+
+      }
+    );
+
+    /*
+      ============================================================
+      MARKDOWN
+      ============================================================
+    */
+
     marked.setOptions({
-      highlight: function(code, lang) {
-        if (lang && hljs.getLanguage(lang)) {
-          return hljs.highlight(code, { language: lang }).value;
-        }
-        return hljs.highlightAuto(code).value;
-      },
       breaks: true
     });
 
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebar-overlay');
-      sidebar.classList.toggle('open');
-      overlay.classList.toggle('active');
-    }
-
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('sidebar-overlay').classList.remove('active');
-    }
-
-    async function initUser() {
-      try {
-        const res = await fetch('/api/user/init', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId })
-        });
-        const data = await res.json();
-        
-        document.getElementById('points-count').innerText = data.rdtpoints;
-        document.getElementById('usage-count').innerText = data.totalUsage || 0;
-
-        chats = data.chats || [];
-        if (chats.length === 0) {
-          createNewChat(false);
-        } else {
-          activeChatId = chats[0].id;
-          renderChatHistory();
-          loadChat(activeChatId);
-        }
-
-        if (data.authenticated) {
-          document.getElementById('auth-modal').classList.add('hidden');
-        } else {
-          document.getElementById('auth-modal').classList.remove('hidden');
-        }
-      } catch (err) {
-        console.error("Initialization error:", err);
-      }
-    }
-
-    async function verifyKey() {
-      const apiKey = document.getElementById('api-key-field').value.trim();
-      const errEl = document.getElementById('modal-error');
-      errEl.innerText = '';
-
-      if (!apiKey) {
-        errEl.innerText = 'Please enter an API Key.';
-        return;
-      }
-
-      const res = await fetch('/api/user/verify-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, apiKey })
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        document.getElementById('points-count').innerText = data.rdtpoints;
-        document.getElementById('usage-count').innerText = data.totalUsage;
-        document.getElementById('auth-modal').classList.add('hidden');
-      } else {
-        errEl.innerText = data.error || 'Failed to authenticate key.';
-      }
-    }
-
-    function saveChatsToServer() {
-      fetch('/api/user/save-chats', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, chats })
-      });
-    }
-
-    function createNewChat(triggerSave = true) {
-      const newChat = {
-        id: 'chat_' + Date.now(),
-        title: 'New Session',
-        messages: []
-      };
-      chats.unshift(newChat);
-      activeChatId = newChat.id;
-      renderChatHistory();
-      loadChat(activeChatId);
-      closeSidebar();
-      if (triggerSave) saveChatsToServer();
-    }
-
-    function loadChat(chatId) {
-      activeChatId = chatId;
-      renderChatHistory();
-      const chat = chats.find(c => c.id === chatId);
-      const chatBox = document.getElementById('chat-box');
-      chatBox.innerHTML = '';
-
-      if (chat && chat.messages) {
-        chat.messages.forEach(msg => {
-          appendMessage(msg.role, msg.text, msg.role === 'model');
-        });
-      }
-      closeSidebar();
-    }
-
-    function renderChatHistory() {
-      const container = document.getElementById('chat-history');
-      container.innerHTML = '';
-
-      chats.forEach(chat => {
-        const item = document.createElement('div');
-        item.className = `history-item ${chat.id === activeChatId ? 'active' : ''}`;
-        
-        const titleSpan = document.createElement('span');
-        titleSpan.className = 'history-title';
-        titleSpan.innerText = chat.title;
-        titleSpan.onclick = () => loadChat(chat.id);
-
-        const editBtn = document.createElement('button');
-        editBtn.className = 'edit-title-btn';
-        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
-        editBtn.onclick = (e) => {
-          e.stopPropagation();
-          const newTitle = prompt('Enter custom name for this chat:', chat.title);
-          if (newTitle && newTitle.trim()) {
-            chat.title = newTitle.trim();
-            renderChatHistory();
-            saveChatsToServer();
-          }
-        };
-
-        item.appendChild(titleSpan);
-        item.appendChild(editBtn);
-        container.appendChild(item);
-      });
-    }
-
-    function handleFiles(files) {
-      if (uploadedFiles.length + files.length > 10) {
-        alert('You can only upload up to 10 files.');
-        return;
-      }
-
-      Array.from(files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          uploadedFiles.push({ name: file.name, type: file.type, data: e.target.result });
-          renderFilePreviews();
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function renderFilePreviews() {
-      const previewContainer = document.getElementById('attachments-preview');
-      previewContainer.innerHTML = '';
-
-      if (uploadedFiles.length === 0) {
-        previewContainer.classList.add('hidden');
-        return;
-      }
-
-      previewContainer.classList.remove('hidden');
-      uploadedFiles.forEach((file, index) => {
-        const div = document.createElement('div');
-        div.className = 'preview-item';
-        div.innerHTML = `<img src="${file.data}"><button class="remove-file" onclick="removeFile(${index})">×</button>`;
-        previewContainer.appendChild(div);
-      });
-    }
-
-    function removeFile(index) {
-      uploadedFiles.splice(index, 1);
-      renderFilePreviews();
-    }
-
     function formatMarkdownWithCopy(rawText) {
-      const parsedHTML = marked.parse(rawText);
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = parsedHTML;
 
-      tempDiv.querySelectorAll('pre').forEach(pre => {
-        const codeEl = pre.querySelector('code');
-        const codeText = codeEl ? codeEl.innerText : pre.innerText;
+      const parsedHTML =
+        marked.parse(rawText || "");
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'code-block-wrapper';
+      const tempDiv =
+        document.createElement("div");
 
-        const header = document.createElement('div');
-        header.className = 'code-header';
-        header.innerHTML = `<span>Script</span><button class="copy-btn" onclick="copyCode(this)"><i class="fa-solid fa-copy"></i> Copy Code</button>`;
+      tempDiv.innerHTML =
+        parsedHTML;
 
-        const newPre = pre.cloneNode(true);
-        
-        wrapper.appendChild(header);
-        wrapper.appendChild(newPre);
-        pre.parentNode.replaceChild(wrapper, pre);
-      });
+      tempDiv
+        .querySelectorAll("pre")
+        .forEach(pre => {
+
+          const codeEl =
+            pre.querySelector("code");
+
+          const wrapper =
+            document.createElement("div");
+
+          wrapper.className =
+            "code-block-wrapper";
+
+          const header =
+            document.createElement("div");
+
+          header.className =
+            "code-header";
+
+          header.innerHTML =
+            `
+              <span>Script</span>
+
+              <button
+                class="copy-btn"
+                onclick="copyCode(this)"
+              >
+                <i class="fa-solid fa-copy"></i>
+                Copy Code
+              </button>
+            `;
+
+          const newPre =
+            pre.cloneNode(true);
+
+          wrapper.appendChild(
+            header
+          );
+
+          wrapper.appendChild(
+            newPre
+          );
+
+          pre.parentNode.replaceChild(
+            wrapper,
+            pre
+          );
+
+        });
 
       return tempDiv.innerHTML;
     }
 
     function copyCode(btn) {
-      const wrapper = btn.closest('.code-block-wrapper');
-      const code = wrapper.querySelector('code').innerText;
-      navigator.clipboard.writeText(code).then(() => {
-        btn.innerHTML = `<i class="fa-solid fa-check"></i> Copied!`;
-        setTimeout(() => {
-          btn.innerHTML = `<i class="fa-solid fa-copy"></i> Copy Code`;
-        }, 2000);
-      });
-    }
 
-    function appendMessage(role, text, isMarkdown = false) {
-      const chatBox = document.getElementById('chat-box');
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `message ${role}`;
-      
-      if (isMarkdown && role === 'model') {
-        msgDiv.innerHTML = formatMarkdownWithCopy(text);
-      } else {
-        msgDiv.innerText = text;
-      }
+      const wrapper =
+        btn.closest(
+          ".code-block-wrapper"
+        );
 
-      chatBox.appendChild(msgDiv);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return msgDiv;
-    }
+      if (!wrapper) return;
 
-    async function sendMessage() {
-      const inputEl = document.getElementById('user-input');
-      const sendBtn = document.getElementById('send-btn');
-      const text = inputEl.value.trim();
+      const code =
+        wrapper
+          .querySelector("code")
+          ?.innerText || "";
 
-      if (!text && uploadedFiles.length === 0) return;
+      navigator.clipboard
+        .writeText(code)
+        .then(() => {
 
-      let currentChat = chats.find(c => c.id === activeChatId);
-      if (!currentChat) {
-        createNewChat(false);
-        currentChat = chats.find(c => c.id === activeChatId);
-      }
+          btn.innerHTML =
+            `
+              <i class="fa-solid fa-check"></i>
+              Copied!
+            `;
 
-      if (currentChat.messages.length === 0 && text) {
-        currentChat.title = text.substring(0, 24) + (text.length > 24 ? '...' : '');
-        renderChatHistory();
-      }
+          setTimeout(() => {
 
-      const userDisplay = text + (uploadedFiles.length ? `\n[${uploadedFiles.length} File(s) Attached]` : '');
-      appendMessage('user', userDisplay);
-      currentChat.messages.push({ role: 'user', text: userDisplay });
+            btn.innerHTML =
+              `
+                <i class="fa-solid fa-copy"></i>
+                Copy Code
+              `;
 
-      const payloadFiles = [...uploadedFiles];
-      const hasImages = payloadFiles.length > 0;
-      inputEl.value = '';
-      uploadedFiles = [];
-      renderFilePreviews();
-      sendBtn.disabled = true;
+          }, 2000);
 
-      const chatBox = document.getElementById('chat-box');
-      const thinkingMsg = document.createElement('div');
-      thinkingMsg.className = 'message model';
-      thinkingMsg.innerHTML = `<div class="thinking-box"><div class="pulse-dot"></div><span id="thinking-text">Thinking...</span></div>`;
-      chatBox.appendChild(thinkingMsg);
-      chatBox.scrollTop = chatBox.scrollHeight;
-
-      lastFailedPayload = {
-        text,
-        payloadFiles,
-        historyPayload: currentChat.messages.slice(0, -1)
-      };
-
-      try {
-        if (hasImages) {
-          await new Promise(r => setTimeout(r, 1200));
-          const thinkingText = thinkingMsg.querySelector('#thinking-text');
-          if (thinkingText) thinkingText.innerText = "Importing image...";
-          await new Promise(r => setTimeout(r, 1000));
-        }
-
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId,
-            message: text,
-            files: payloadFiles,
-            history: lastFailedPayload.historyPayload,
-            model: document.getElementById('model-select').value
-          })
         });
 
-        const data = await res.json();
-
-        if (res.ok) {
-          thinkingMsg.innerHTML = formatMarkdownWithCopy(data.reply);
-          currentChat.messages.push({ role: 'model', text: data.reply });
-          
-          document.getElementById('points-count').innerText = data.remainingPoints;
-          document.getElementById('usage-count').innerText = data.totalUsage;
-          
-          saveChatsToServer();
-        } else {
-          thinkingMsg.remove();
-          showErrorModal(data.error || "Server processing failure.");
-        }
-      } catch (err) {
-        thinkingMsg.remove();
-        showErrorModal("Network request execution error.");
-      } finally {
-        sendBtn.disabled = false;
-      }
     }
 
-    function showErrorModal(errText) {
-      document.getElementById('error-modal-text').innerText = errText;
-      document.getElementById('error-modal').classList.remove('hidden');
+    /*
+      ============================================================
+      SIDEBAR
+      ============================================================
+    */
+
+    function toggleSidebar() {
+
+      document
+        .getElementById("sidebar")
+        .classList
+        .toggle("open");
+
+      document
+        .getElementById("sidebar-overlay")
+        .classList
+        .toggle("active");
+
+    }
+
+    function closeSidebar() {
+
+      document
+        .getElementById("sidebar")
+        .classList
+        .remove("open");
+
+      document
+        .getElementById("sidebar-overlay")
+        .classList
+        .remove("active");
+
+    }
+
+    /*
+      ============================================================
+      USER INITIALIZATION
+      ============================================================
+    */
+
+    async function initUser() {
+
+      try {
+
+        const res =
+          await fetch(
+            "/api/user/init",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type":
+                  "application/json"
+              },
+              body: JSON.stringify({
+                userId
+              })
+            }
+          );
+
+        const data =
+          await res.json();
+
+        if (!res.ok) {
+
+          throw new Error(
+            data.error ||
+            "Failed to initialize account."
+          );
+
+        }
+
+        updateStats(
+          data.rdtpoints,
+          data.totalUsage
+        );
+
+        chats =
+          Array.isArray(data.chats)
+            ? data.chats
+            : [];
+
+        if (chats.length === 0) {
+
+          createNewChat(false);
+
+        } else {
+
+          activeChatId =
+            chats[0].id;
+
+          renderChatHistory();
+
+          loadChat(
+            activeChatId
+          );
+
+        }
+
+        /*
+          If the server says the account is already
+          authenticated, no API key needs to be entered.
+        */
+
+        if (data.authenticated) {
+
+          hideAuthModal();
+
+        } else {
+
+          /*
+            If we have a locally remembered key,
+            try authenticating automatically.
+          */
+
+          const storedKey =
+            getStoredApiKey();
+
+          if (storedKey) {
+
+            await autoVerifyStoredKey();
+
+          } else {
+
+            showAuthModal();
+
+          }
+
+        }
+
+      } catch (err) {
+
+        console.error(
+          "Initialization error:",
+          err
+        );
+
+      }
+
+    }
+
+    async function autoVerifyStoredKey() {
+
+      const storedKey =
+        getStoredApiKey();
+
+      if (!storedKey) {
+
+        showAuthModal();
+
+        return;
+
+      }
+
+      try {
+
+        const res =
+          await fetch(
+            "/api/user/verify-key",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type":
+                  "application/json"
+              },
+              body: JSON.stringify({
+                userId,
+                apiKey: storedKey
+              })
+            }
+          );
+
+        const data =
+          await res.json();
+
+        if (
+          res.ok &&
+          data.success
+        ) {
+
+          updateStats(
+            data.rdtpoints,
+            data.totalUsage
+          );
+
+          hideAuthModal();
+
+        } else {
+
+          clearApiKey();
+
+          showAuthModal();
+
+          const errorEl =
+            document.getElementById(
+              "modal-error"
+            );
+
+          errorEl.innerText =
+            "Your saved API Key is no longer valid. Please enter a new key.";
+
+        }
+
+      } catch (err) {
+
+        /*
+          Do not delete the saved key just because
+          the server temporarily failed.
+        */
+
+        showAuthModal();
+
+      }
+
+    }
+
+    /*
+      ============================================================
+      AUTH
+      ============================================================
+    */
+
+    function showAuthModal() {
+
+      document
+        .getElementById("auth-modal")
+        .classList
+        .remove("hidden");
+
+    }
+
+    function hideAuthModal() {
+
+      document
+        .getElementById("auth-modal")
+        .classList
+        .add("hidden");
+
+    }
+
+    async function verifyKey() {
+
+      const field =
+        document.getElementById(
+          "api-key-field"
+        );
+
+      const errEl =
+        document.getElementById(
+          "modal-error"
+        );
+
+      const apiKey =
+        field.value.trim();
+
+      errEl.innerText = "";
+
+      if (!apiKey) {
+
+        errEl.innerText =
+          "Please enter an API Key.";
+
+        return;
+
+      }
+
+      try {
+
+        const res =
+          await fetch(
+            "/api/user/verify-key",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type":
+                  "application/json"
+              },
+              body: JSON.stringify({
+                userId,
+                apiKey
+              })
+            }
+          );
+
+        const data =
+          await res.json();
+
+        if (
+          res.ok &&
+          data.success
+        ) {
+
+          /*
+            Remember the key so refreshing the page
+            does not force the user to paste it again.
+          */
+
+          saveApiKey(apiKey);
+
+          updateStats(
+            data.rdtpoints,
+            data.totalUsage
+          );
+
+          hideAuthModal();
+
+          field.value = "";
+
+        } else {
+
+          errEl.innerText =
+            data.error ||
+            "Failed to authenticate key.";
+
+        }
+
+      } catch (err) {
+
+        errEl.innerText =
+          "Could not connect to the server.";
+
+      }
+
+    }
+
+    function logoutLocal() {
+
+      clearApiKey();
+
+      document
+        .getElementById("settings-modal")
+        .classList
+        .add("hidden");
+
+      showAuthModal();
+
+    }
+
+    /*
+      ============================================================
+      STATS
+      ============================================================
+    */
+
+    function formatPoints(value) {
+
+      const number =
+        Number(value);
+
+      if (!Number.isFinite(number)) {
+        return "0";
+      }
+
+      return number
+        .toFixed(2)
+        .replace(/\.00$/, "")
+        .replace(/(\.\d)0$/, "$1");
+
+    }
+
+    function updateStats(
+      points,
+      usage
+    ) {
+
+      document
+        .getElementById("points-count")
+        .innerText =
+        formatPoints(points);
+
+      document
+        .getElementById("usage-count")
+        .innerText =
+        formatPoints(usage);
+
+    }
+
+    /*
+      ============================================================
+      CHATS
+      ============================================================
+    */
+
+    function saveChatsToServer() {
+
+      fetch(
+        "/api/user/save-chats",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+          body: JSON.stringify({
+            userId,
+            chats
+          })
+        }
+      ).catch(err => {
+
+        console.error(
+          "Chat save error:",
+          err
+        );
+
+      });
+
+    }
+
+    function createNewChat(
+      triggerSave = true
+    ) {
+
+      const newChat = {
+
+        id:
+          "chat_" +
+          Date.now(),
+
+        title:
+          "New Session",
+
+        messages: []
+
+      };
+
+      chats.unshift(
+        newChat
+      );
+
+      activeChatId =
+        newChat.id;
+
+      renderChatHistory();
+
+      loadChat(
+        activeChatId
+      );
+
+      closeSidebar();
+
+      if (triggerSave) {
+
+        saveChatsToServer();
+
+      }
+
+    }
+
+    function loadChat(chatId) {
+
+      activeChatId =
+        chatId;
+
+      renderChatHistory();
+
+      const chat =
+        chats.find(
+          c => c.id === chatId
+        );
+
+      const chatBox =
+        document.getElementById(
+          "chat-box"
+        );
+
+      chatBox.innerHTML = "";
+
+      if (
+        chat &&
+        Array.isArray(chat.messages)
+      ) {
+
+        chat.messages.forEach(
+          msg => {
+
+            appendMessage(
+              msg.role,
+              msg.text,
+              msg.role === "model",
+              msg.files || []
+            );
+
+          }
+        );
+
+      }
+
+      closeSidebar();
+
+    }
+
+    function renderChatHistory() {
+
+      const container =
+        document.getElementById(
+          "chat-history"
+        );
+
+      container.innerHTML = "";
+
+      chats.forEach(
+        chat => {
+
+          const item =
+            document.createElement(
+              "div"
+            );
+
+          item.className =
+            `history-item ${
+              chat.id === activeChatId
+                ? "active"
+                : ""
+            }`;
+
+          const titleSpan =
+            document.createElement(
+              "span"
+            );
+
+          titleSpan.className =
+            "history-title";
+
+          titleSpan.innerText =
+            chat.title;
+
+          titleSpan.onclick =
+            () =>
+              loadChat(
+                chat.id
+              );
+
+          const editBtn =
+            document.createElement(
+              "button"
+            );
+
+          editBtn.className =
+            "edit-title-btn";
+
+          editBtn.innerHTML =
+            '<i class="fa-solid fa-pen"></i>';
+
+          editBtn.onclick =
+            e => {
+
+              e.stopPropagation();
+
+              const newTitle =
+                prompt(
+                  "Enter custom name for this chat:",
+                  chat.title
+                );
+
+              if (
+                newTitle &&
+                newTitle.trim()
+              ) {
+
+                chat.title =
+                  newTitle.trim();
+
+                renderChatHistory();
+
+                saveChatsToServer();
+
+              }
+
+            };
+
+          item.appendChild(
+            titleSpan
+          );
+
+          item.appendChild(
+            editBtn
+          );
+
+          container.appendChild(
+            item
+          );
+
+        }
+      );
+
+    }
+
+    /*
+      ============================================================
+      FILES
+      ============================================================
+    */
+
+    function handleFiles(files) {
+
+      if (
+        uploadedFiles.length +
+        files.length >
+        10
+      ) {
+
+        alert(
+          "You can only upload up to 10 files."
+        );
+
+        return;
+
+      }
+
+      Array.from(files)
+        .forEach(file => {
+
+          if (
+            !file.type.startsWith(
+              "image/"
+            )
+          ) {
+
+            return;
+
+          }
+
+          const reader =
+            new FileReader();
+
+          reader.onload =
+            e => {
+
+              uploadedFiles.push({
+                name:
+                  file.name,
+
+                type:
+                  file.type,
+
+                data:
+                  e.target.result
+              });
+
+              renderFilePreviews();
+
+            };
+
+          reader.readAsDataURL(
+            file
+          );
+
+        });
+
+      document
+        .getElementById(
+          "file-input"
+        )
+        .value = "";
+
+    }
+
+    function renderFilePreviews() {
+
+      const container =
+        document.getElementById(
+          "attachments-preview"
+        );
+
+      container.innerHTML = "";
+
+      if (
+        uploadedFiles.length === 0
+      ) {
+
+        container.classList.add(
+          "hidden"
+        );
+
+        return;
+
+      }
+
+      container.classList.remove(
+        "hidden"
+      );
+
+      uploadedFiles.forEach(
+        (file, index) => {
+
+          const div =
+            document.createElement(
+              "div"
+            );
+
+          div.className =
+            "preview-item";
+
+          if (
+            file.type &&
+            file.type.startsWith(
+              "image/"
+            )
+          ) {
+
+            div.innerHTML =
+              `
+                <img
+                  src="${file.data}"
+                  alt=""
+                >
+
+                <button
+                  class="remove-file"
+                  onclick="removeFile(${index})"
+                >
+                  ×
+                </button>
+              `;
+
+          } else {
+
+            div.innerHTML =
+              `
+                <div class="preview-file">
+                  ${escapeHtml(file.name)}
+                </div>
+
+                <button
+                  class="remove-file"
+                  onclick="removeFile(${index})"
+                >
+                  ×
+                </button>
+              `;
+
+          }
+
+          container.appendChild(
+            div
+          );
+
+        }
+      );
+
+    }
+
+    function removeFile(index) {
+
+      uploadedFiles.splice(
+        index,
+        1
+      );
+
+      renderFilePreviews();
+
+    }
+
+    /*
+      ============================================================
+      MESSAGE RENDERING
+      ============================================================
+    */
+
+    function appendMessage(
+      role,
+      text,
+      isMarkdown = false,
+      files = []
+    ) {
+
+      const chatBox =
+        document.getElementById(
+          "chat-box"
+        );
+
+      const msgDiv =
+        document.createElement(
+          "div"
+        );
+
+      msgDiv.className =
+        `message ${role}`;
+
+      if (
+        isMarkdown &&
+        role === "model"
+      ) {
+
+        msgDiv.innerHTML =
+          formatMarkdownWithCopy(
+            text
+          );
+
+      } else {
+
+        msgDiv.innerText =
+          text || "";
+
+      }
+
+      if (
+        role === "user" &&
+        Array.isArray(files) &&
+        files.length
+      ) {
+
+        const attachments =
+          document.createElement(
+            "div"
+          );
+
+        attachments.className =
+          "message-attachments";
+
+        files.forEach(
+          file => {
+
+            if (
+              file.type &&
+              file.type.startsWith(
+                "image/"
+              )
+            ) {
+
+              const img =
+                document.createElement(
+                  "img"
+                );
+
+              img.src =
+                file.data;
+
+              img.alt =
+                file.name || "Uploaded image";
+
+              attachments.appendChild(
+                img
+              );
+
+            }
+
+          }
+        );
+
+        msgDiv.appendChild(
+          attachments
+        );
+
+      }
+
+      chatBox.appendChild(
+        msgDiv
+      );
+
+      chatBox.scrollTop =
+        chatBox.scrollHeight;
+
+      return msgDiv;
+
+    }
+
+    function createThinkingMessage() {
+
+      const chatBox =
+        document.getElementById(
+          "chat-box"
+        );
+
+      const thinkingMsg =
+        document.createElement(
+          "div"
+        );
+
+      thinkingMsg.className =
+        "message model";
+
+      thinkingMsg.innerHTML =
+        `
+          <div class="thinking-box">
+
+            <div class="pulse-dot"></div>
+
+            <span class="thinking-text">
+              Thinking...
+            </span>
+
+          </div>
+        `;
+
+      chatBox.appendChild(
+        thinkingMsg
+      );
+
+      chatBox.scrollTop =
+        chatBox.scrollHeight;
+
+      return thinkingMsg;
+
+    }
+
+    function updateThinkingText(
+      element,
+      text
+    ) {
+
+      const target =
+        element.querySelector(
+          ".thinking-text"
+        );
+
+      if (target) {
+
+        target.innerText =
+          text;
+
+      }
+
+    }
+
+    /*
+      ============================================================
+      SEND MESSAGE
+      ============================================================
+    */
+
+    async function sendMessage() {
+
+      const inputEl =
+        document.getElementById(
+          "user-input"
+        );
+
+      const sendBtn =
+        document.getElementById(
+          "send-btn"
+        );
+
+      const text =
+        inputEl.value.trim();
+
+      if (
+        !text &&
+        uploadedFiles.length === 0
+      ) {
+
+        return;
+
+      }
+
+      const currentChat =
+        chats.find(
+          c => c.id === activeChatId
+        );
+
+      if (!currentChat) {
+
+        createNewChat(false);
+
+        return sendMessage();
+
+      }
+
+      if (
+        currentChat.messages.length === 0 &&
+        text
+      ) {
+
+        currentChat.title =
+          text.substring(
+            0,
+            24
+          ) +
+          (
+            text.length > 24
+              ? "..."
+              : ""
+          );
+
+        renderChatHistory();
+
+      }
+
+      const payloadFiles =
+        uploadedFiles.map(
+          file => ({
+            name: file.name,
+            type: file.type,
+            data: file.data
+          })
+        );
+
+      const userDisplay =
+        text +
+        (
+          payloadFiles.length
+            ? `\n[${payloadFiles.length} File(s) Attached]`
+            : ""
+        );
+
+      appendMessage(
+        "user",
+        userDisplay,
+        false,
+        payloadFiles
+      );
+
+      currentChat.messages.push({
+        role: "user",
+        text: userDisplay,
+        files: payloadFiles
+      });
+
+      inputEl.value = "";
+
+      uploadedFiles = [];
+
+      renderFilePreviews();
+
+      sendBtn.disabled = true;
+
+      const thinkingMsg =
+        createThinkingMessage();
+
+      const historyPayload =
+        currentChat.messages.slice(
+          0,
+          -1
+        );
+
+      lastFailedPayload = {
+
+        text,
+
+        payloadFiles,
+
+        historyPayload,
+
+        model:
+          modelSelect.value,
+
+        effort:
+          effortSelect.value
+
+      };
+
+      currentRequestStartedAt =
+        performance.now();
+
+      const selectedModel =
+        modelSelect.value;
+
+      const selectedEffort =
+        effortSelect.value;
+
+      updateThinkingText(
+        thinkingMsg,
+        selectedEffort === "high"
+          ? "Thinking deeply..."
+          : selectedEffort === "medium"
+            ? "Thinking..."
+            : "Preparing answer..."
+      );
+
+      try {
+
+        if (
+          payloadFiles.length
+        ) {
+
+          await delay(
+            500
+          );
+
+          updateThinkingText(
+            thinkingMsg,
+            "Reading image..."
+          );
+
+          await delay(
+            500
+          );
+
+        }
+
+        const requestStarted =
+          performance.now();
+
+        const res =
+          await fetch(
+            "/api/chat",
+            {
+              method: "POST",
+
+              headers: {
+                "Content-Type":
+                  "application/json"
+              },
+
+              body: JSON.stringify({
+
+                userId,
+
+                message: text,
+
+                files:
+                  payloadFiles,
+
+                history:
+                  historyPayload,
+
+                model:
+                  selectedModel,
+
+                effort:
+                  selectedEffort,
+
+                clientStartedAt:
+                  Date.now()
+
+              })
+
+            }
+          );
+
+        const requestDurationMs =
+          performance.now() -
+          requestStarted;
+
+        const data =
+          await res.json();
+
+        if (!res.ok) {
+
+          throw new Error(
+            data.error ||
+            "Server processing failure."
+          );
+
+        }
+
+        thinkingMsg.innerHTML =
+          formatMarkdownWithCopy(
+            data.reply || ""
+          );
+
+        /*
+          The server should return these values
+          after calculating the actual usage cost.
+        */
+
+        const serverDuration =
+          Number(
+            data.durationMs
+          );
+
+        const durationMs =
+          Number.isFinite(
+            serverDuration
+          )
+            ? serverDuration
+            : requestDurationMs;
+
+        const durationSeconds =
+          durationMs / 1000;
+
+        const durationMinutes =
+          durationSeconds / 60;
+
+        const localEstimatedUsage =
+          durationMinutes * 10;
+
+        const usageCost =
+          Number.isFinite(
+            Number(data.usageCost)
+          )
+            ? Number(data.usageCost)
+            : localEstimatedUsage;
+
+        const info =
+          document.createElement(
+            "div"
+          );
+
+        info.className =
+          "response-info";
+
+        info.innerHTML =
+          `
+            <span>
+              <i class="fa-solid fa-robot"></i>
+              ${escapeHtml(getModelName(selectedModel))}
+            </span>
+
+            <span>
+              <i class="fa-solid fa-gauge-high"></i>
+              ${escapeHtml(selectedEffort)}
+            </span>
+
+            <span>
+              <i class="fa-solid fa-clock"></i>
+              ${formatDuration(durationMs)}
+            </span>
+
+            <span>
+              <i class="fa-solid fa-coins"></i>
+              -${formatPoints(usageCost)} pts
+            </span>
+          `;
+
+        thinkingMsg.appendChild(
+          info
+        );
+
+        currentChat.messages.push({
+
+          role: "model",
+
+          text:
+            data.reply || ""
+
+        });
+
+        /*
+          Server-authoritative values.
+        */
+
+        if (
+          data.remainingPoints !== undefined
+        ) {
+
+          document
+            .getElementById(
+              "points-count"
+            )
+            .innerText =
+            formatPoints(
+              data.remainingPoints
+            );
+
+        }
+
+        if (
+          data.totalUsage !== undefined
+        ) {
+
+          document
+            .getElementById(
+              "usage-count"
+            )
+            .innerText =
+            formatPoints(
+              data.totalUsage
+            );
+
+        }
+
+        saveChatsToServer();
+
+      } catch (err) {
+
+        thinkingMsg.remove();
+
+        showErrorModal(
+          err.message ||
+          "Network request execution error."
+        );
+
+      } finally {
+
+        sendBtn.disabled = false;
+
+        currentRequestStartedAt =
+          null;
+
+      }
+
+    }
+
+    /*
+      ============================================================
+      RETRY
+      ============================================================
+    */
+
+    async function retryLastMessage() {
+
+      closeErrorModal();
+
+      if (!lastFailedPayload) {
+        return;
+      }
+
+      const sendBtn =
+        document.getElementById(
+          "send-btn"
+        );
+
+      sendBtn.disabled = true;
+
+      const currentChat =
+        chats.find(
+          c => c.id === activeChatId
+        );
+
+      if (!currentChat) {
+
+        sendBtn.disabled = false;
+
+        return;
+
+      }
+
+      const thinkingMsg =
+        createThinkingMessage();
+
+      updateThinkingText(
+        thinkingMsg,
+        "Retrying..."
+      );
+
+      const started =
+        performance.now();
+
+      try {
+
+        const res =
+          await fetch(
+            "/api/chat",
+            {
+              method: "POST",
+
+              headers: {
+                "Content-Type":
+                  "application/json"
+              },
+
+              body: JSON.stringify({
+
+                userId,
+
+                message:
+                  lastFailedPayload.text,
+
+                files:
+                  lastFailedPayload.payloadFiles,
+
+                history:
+                  lastFailedPayload.historyPayload,
+
+                model:
+                  lastFailedPayload.model,
+
+                effort:
+                  lastFailedPayload.effort,
+
+                clientStartedAt:
+                  Date.now()
+
+              })
+
+            }
+          );
+
+        const networkDuration =
+          performance.now() -
+          started;
+
+        const data =
+          await res.json();
+
+        if (!res.ok) {
+
+          throw new Error(
+            data.error ||
+            "Retry attempt failed."
+          );
+
+        }
+
+        thinkingMsg.innerHTML =
+          formatMarkdownWithCopy(
+            data.reply || ""
+          );
+
+        const durationMs =
+          Number(data.durationMs) ||
+          networkDuration;
+
+        const usageCost =
+          Number(data.usageCost);
+
+        const info =
+          document.createElement(
+            "div"
+          );
+
+        info.className =
+          "response-info";
+
+        info.innerHTML =
+          `
+            <span>
+              <i class="fa-solid fa-robot"></i>
+              ${escapeHtml(
+                getModelName(
+                  lastFailedPayload.model
+                )
+              )}
+            </span>
+
+            <span>
+              <i class="fa-solid fa-gauge-high"></i>
+              ${escapeHtml(
+                lastFailedPayload.effort
+              )}
+            </span>
+
+            <span>
+              <i class="fa-solid fa-clock"></i>
+              ${formatDuration(
+                durationMs
+              )}
+            </span>
+
+            ${
+              Number.isFinite(usageCost)
+                ? `
+                  <span>
+                    <i class="fa-solid fa-coins"></i>
+                    -${formatPoints(
+                      usageCost
+                    )} pts
+                  </span>
+                `
+                : ""
+            }
+          `;
+
+        thinkingMsg.appendChild(
+          info
+        );
+
+        currentChat.messages.push({
+          role: "model",
+          text:
+            data.reply || ""
+        });
+
+        if (
+          data.remainingPoints !== undefined
+        ) {
+
+          document
+            .getElementById(
+              "points-count"
+            )
+            .innerText =
+            formatPoints(
+              data.remainingPoints
+            );
+
+        }
+
+        if (
+          data.totalUsage !== undefined
+        ) {
+
+          document
+            .getElementById(
+              "usage-count"
+            )
+            .innerText =
+            formatPoints(
+              data.totalUsage
+            );
+
+        }
+
+        saveChatsToServer();
+
+      } catch (err) {
+
+        thinkingMsg.remove();
+
+        showErrorModal(
+          err.message ||
+          "Network connection failed on retry."
+        );
+
+      } finally {
+
+        sendBtn.disabled = false;
+
+      }
+
+    }
+
+    /*
+      ============================================================
+      ERROR MODAL
+      ============================================================
+    */
+
+    function showErrorModal(
+      errText
+    ) {
+
+      document
+        .getElementById(
+          "error-modal-text"
+        )
+        .innerText =
+        errText;
+
+      document
+        .getElementById(
+          "error-modal"
+        )
+        .classList
+        .remove("hidden");
+
     }
 
     function closeErrorModal() {
-      document.getElementById('error-modal').classList.add('hidden');
+
+      document
+        .getElementById(
+          "error-modal"
+        )
+        .classList
+        .add("hidden");
+
     }
 
-    async function retryLastMessage() {
-      closeErrorModal();
-      if (!lastFailedPayload) return;
-
-      const sendBtn = document.getElementById('send-btn');
-      sendBtn.disabled = true;
-
-      let currentChat = chats.find(c => c.id === activeChatId);
-      const chatBox = document.getElementById('chat-box');
-      
-      const thinkingMsg = document.createElement('div');
-      thinkingMsg.className = 'message model';
-      thinkingMsg.innerHTML = `<div class="thinking-box"><div class="pulse-dot"></div><span id="thinking-text">Retrying...</span></div>`;
-      chatBox.appendChild(thinkingMsg);
-      chatBox.scrollTop = chatBox.scrollHeight;
-
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId,
-            message: lastFailedPayload.text,
-            files: lastFailedPayload.payloadFiles,
-            history: lastFailedPayload.historyPayload,
-            model: document.getElementById('model-select').value
-          })
-        });
-
-        const data = await res.json();
-
-        if (res.ok) {
-          thinkingMsg.innerHTML = formatMarkdownWithCopy(data.reply);
-          currentChat.messages.push({ role: 'model', text: data.reply });
-          
-          document.getElementById('points-count').innerText = data.remainingPoints;
-          document.getElementById('usage-count').innerText = data.totalUsage;
-          
-          saveChatsToServer();
-        } else {
-          thinkingMsg.remove();
-          showErrorModal(data.error || "Retry attempt failed.");
-        }
-      } catch (err) {
-        thinkingMsg.remove();
-        showErrorModal("Network connection failed on retry.");
-      } finally {
-        sendBtn.disabled = false;
-      }
-    }
+    /*
+      ============================================================
+      SETTINGS
+      ============================================================
+    */
 
     function openSettings() {
-      document.getElementById('profile-user-id').innerText = userId;
-      document.getElementById('profile-points').innerText = document.getElementById('points-count').innerText;
-      document.getElementById('profile-usage').innerText = document.getElementById('usage-count').innerText;
-      document.getElementById('settings-modal').classList.remove('hidden');
+
+      document
+        .getElementById(
+          "profile-user-id"
+        )
+        .innerText =
+        userId;
+
+      document
+        .getElementById(
+          "profile-points"
+        )
+        .innerText =
+        document.getElementById(
+          "points-count"
+        ).innerText;
+
+      document
+        .getElementById(
+          "profile-usage"
+        )
+        .innerText =
+        document.getElementById(
+          "usage-count"
+        ).innerText;
+
+      document
+        .getElementById(
+          "profile-model"
+        )
+        .innerText =
+        getModelName(
+          modelSelect.value
+        );
+
+      document
+        .getElementById(
+          "profile-effort"
+        )
+        .innerText =
+        effortSelect.value;
+
+      document
+        .getElementById(
+          "settings-modal"
+        )
+        .classList
+        .remove("hidden");
+
       closeSidebar();
+
     }
 
     function closeSettings() {
-      document.getElementById('settings-modal').classList.add('hidden');
+
+      document
+        .getElementById(
+          "settings-modal"
+        )
+        .classList
+        .add("hidden");
+
     }
 
-    window.onload = initUser;
+    /*
+      ============================================================
+      HELPERS
+      ============================================================
+    */
+
+    function delay(ms) {
+
+      return new Promise(
+        resolve =>
+          setTimeout(
+            resolve,
+            ms
+          )
+      );
+
+    }
+
+    function escapeHtml(value) {
+
+      return String(value ?? "")
+        .replace(
+          /&/g,
+          "&amp;"
+        )
+        .replace(
+          /</g,
+          "&lt;"
+        )
+        .replace(
+          />/g,
+          "&gt;"
+        )
+        .replace(
+          /"/g,
+          "&quot;"
+        )
+        .replace(
+          /'/g,
+          "&#039;"
+        );
+
+    }
+
+    function getModelName(model) {
+
+      if (
+        model ===
+        "stealth/space-bunny-alpha"
+      ) {
+
+        return "Space Bunny Alpha";
+
+      }
+
+      return "Gemini 3.6 Flash";
+
+    }
+
+    function formatDuration(ms) {
+
+      const seconds =
+        ms / 1000;
+
+      if (seconds < 1) {
+
+        return (
+          Math.round(
+            ms
+          ) +
+          "ms"
+        );
+
+      }
+
+      if (seconds < 60) {
+
+        return (
+          seconds.toFixed(
+            2
+          ) +
+          "s"
+        );
+
+      }
+
+      const minutes =
+        Math.floor(
+          seconds / 60
+        );
+
+      const remainingSeconds =
+        seconds -
+        minutes * 60;
+
+      return (
+        minutes +
+        "m " +
+        remainingSeconds.toFixed(
+          1
+        ) +
+        "s"
+      );
+
+    }
+
+    /*
+      ============================================================
+      ENTER TO SEND
+      ============================================================
+    */
+
+    document
+      .getElementById(
+        "user-input"
+      )
+      .addEventListener(
+        "keydown",
+        event => {
+
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey
+          ) {
+
+            event.preventDefault();
+
+            sendMessage();
+
+          }
+
+        }
+      );
+
+    /*
+      ============================================================
+      START
+      ============================================================
+    */
+
+    window.addEventListener(
+      "load",
+      initUser
+    );
+
   </script>
+
 </body>
 </html>

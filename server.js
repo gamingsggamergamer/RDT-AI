@@ -3,963 +3,755 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import fetch from 'node-fetch';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
 const app = express();
-
-app.use(express.json({ limit: '100mb' }));
-app.use(express.static('public'));
-
 const PORT = process.env.PORT || 3000;
 
-const DATA_DIR = process.env.DATA_DIR
-  ? path.resolve(process.env.DATA_DIR)
-  : path.resolve('.');
+const ROOT = process.cwd();
+const PUBLIC_DIR = path.join(ROOT, 'Public');
+const USERS_FILE = path.join(ROOT, 'users.json');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
+const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const BOT_SECRET_KEY = process.env.BOT_SECRET_KEY;
 
-const DB_FILE = path.join(DATA_DIR, 'users_db.json');
-const KEYS_FILE = path.join(DATA_DIR, 'valid_keys.json');
+const POINTS_PER_MINUTE = 10;
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  process.env.BOT_SECRET_KEY ||
-  'CHANGE_THIS_SESSION_SECRET';
-
-const ai = GEMINI_API_KEY
-  ? new GoogleGenAI({ apiKey: GEMINI_API_KEY })
-  : null;
-
-function loadJSON(filePath, fallback = {}) {
-  try {
-    if (fs.existsSync(filePath)) {
-      return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    }
-  } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
-  }
-
-  return fallback;
-}
-
-function saveJSON(filePath, data) {
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-  } catch (err) {
-    console.error(`Error saving ${filePath}:`, err);
-  }
-}
-
-let usersDB = loadJSON(DB_FILE, {});
-let validApiKeys = loadJSON(KEYS_FILE, {});
-
-function loadAssets() {
-  try {
-    const filePath = path.resolve('assets.json');
-
-    if (!fs.existsSync(filePath)) {
-      return 'No assets.json file found.';
-    }
-
-    const data = fs.readFileSync(filePath, 'utf8');
-    const parsedAssets = JSON.parse(data);
-
-    let assetString = 'APPROVED ROBLOX IMAGE IDS:\n';
-
-    for (const [key, value] of Object.entries(parsedAssets)) {
-      const id = String(value).replace('rbxassetid://', '');
-      assetString += `- ${key}: rbxassetid://${id}\n`;
-    }
-
-    return assetString;
-  } catch (error) {
-    console.error('Asset loading error:', error);
-    return 'Failed to load assets.json.';
-  }
-}
-
-const ASSET_IDS = loadAssets();
-
-const SYSTEM_INSTRUCTION = `
-You are RDT-AI, an expert Roblox Luau Developer Tool.
-
-CRITICAL INSTRUCTIONS & RULES:
-
-1. STRICT IMAGE ID USAGE:
-   - When generating UI scripts with ImageLabels or ImageButtons, ONLY use the approved Image IDs provided below.
-
-${ASSET_IDS}
-
-2. SCRIPTING & UI STANDARDS:
-   - Always output clean, polished Luau Roblox scripts.
-   - Name scripts and UI objects like a professional coder.
-   - DO NOT write any comment lines inside any script.
-   - Explain where to place each script in the Explorer hierarchy using clean text.
-   - UI Rules: Square buttons, Left Center, sharp edges, UIStroke Black Thick 2, white text with TextStroke Black 2 Thick, UIGradient shadow.
-   - Always ensure PC & Mobile compatibility.
-
-3. DYNAMIC FEATURE RECOMMENDATIONS:
-   - At the very end of EVERY code response, recommend EXACTLY 5 new features:
-
-     You should add next: Your features.
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 1]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 2]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 3]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 4]
-     * <i class="fa-solid fa-[ICON_NAME]"></i> [Feature recommendation 5]
-`;
-
-function getCookie(req, name) {
-  const header = req.headers.cookie || '';
-
-  const parts = header.split(';');
-
-  for (const part of parts) {
-    const trimmed = part.trim();
-
-    if (!trimmed.startsWith(`${name}=`)) {
-      continue;
-    }
-
-    return decodeURIComponent(trimmed.substring(name.length + 1));
-  }
-
-  return null;
-}
-
-function createSessionToken(userId) {
-  const payload = Buffer.from(
-    JSON.stringify({
-      userId,
-      createdAt: Date.now()
+const googleAI = GOOGLE_API_KEY
+    ? new GoogleGenAI({
+        apiKey: GOOGLE_API_KEY
     })
-  ).toString('base64url');
+    : null;
 
-  const signature = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(payload)
-    .digest('base64url');
+app.use(express.json({
+    limit: '20mb'
+}));
 
-  return `${payload}.${signature}`;
+app.use(express.static(PUBLIC_DIR));
+
+let usersDB = {};
+
+function loadUsers() {
+    try {
+        if (!fs.existsSync(USERS_FILE)) {
+            usersDB = {};
+            return;
+        }
+
+        const raw = fs.readFileSync(USERS_FILE, 'utf8');
+        usersDB = JSON.parse(raw || '{}');
+    } catch (error) {
+        console.error('Failed to load users:', error);
+        usersDB = {};
+    }
 }
 
-function verifySessionToken(token) {
-  try {
-    if (!token || !token.includes('.')) {
-      return null;
+function saveUsers() {
+    try {
+        fs.writeFileSync(
+            USERS_FILE,
+            JSON.stringify(usersDB, null, 2),
+            'utf8'
+        );
+    } catch (error) {
+        console.error('Failed to save users:', error);
+    }
+}
+
+function generateUserId() {
+    return crypto.randomUUID();
+}
+
+function generateApiKey() {
+    return 'rdt_' + crypto.randomBytes(32).toString('hex');
+}
+
+function roundNumber(value, decimals = 2) {
+    const multiplier = 10 ** decimals;
+    return Math.round((value + Number.EPSILON) * multiplier) / multiplier;
+}
+
+function normalizeEffort(effort) {
+    const allowed = [
+        'minimal',
+        'low',
+        'medium',
+        'high'
+    ];
+
+    return allowed.includes(effort)
+        ? effort
+        : 'medium';
+}
+
+function getModelName(model) {
+    if (model === 'stealth/space-bunny-alpha') {
+        return 'Space Bunny';
     }
 
-    const [payload, signature] = token.split('.');
-
-    const expectedSignature = crypto
-      .createHmac('sha256', SESSION_SECRET)
-      .update(payload)
-      .digest('base64url');
-
-    const a = Buffer.from(signature);
-    const b = Buffer.from(expectedSignature);
-
-    if (
-      a.length !== b.length ||
-      !crypto.timingSafeEqual(a, b)
-    ) {
-      return null;
-    }
-
-    const decoded = JSON.parse(
-      Buffer.from(payload, 'base64url').toString('utf8')
-    );
-
-    if (!decoded.userId) {
-      return null;
-    }
-
-    return decoded.userId;
-  } catch {
-    return null;
-  }
-}
-
-function setSessionCookie(res, userId) {
-  const token = createSessionToken(userId);
-
-  res.setHeader(
-    'Set-Cookie',
-    `rdt_session=${encodeURIComponent(token)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
-  );
-}
-
-function clearSessionCookie(res) {
-  res.setHeader(
-    'Set-Cookie',
-    'rdt_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
-  );
-}
-
-function getAuthenticatedUser(req) {
-  const token = getCookie(req, 'rdt_session');
-  const userId = verifySessionToken(token);
-
-  if (!userId) {
-    return null;
-  }
-
-  usersDB = loadJSON(DB_FILE, usersDB);
-
-  const user = usersDB[userId];
-
-  if (!user || !user.authenticated) {
-    return null;
-  }
-
-  return {
-    userId,
-    user
-  };
-}
-
-function ensureUser(userId) {
-  usersDB = loadJSON(DB_FILE, usersDB);
-
-  if (!usersDB[userId]) {
-    usersDB[userId] = {
-      rdtpoints: 50,
-      totalUsage: 0,
-      authenticated: false,
-      lastKeyUsed: null,
-      chats: []
-    };
-
-    saveJSON(DB_FILE, usersDB);
-  }
-
-  return usersDB[userId];
-}
-
-function normalizeEffort(value) {
-  const effort = String(value || 'medium').toLowerCase();
-
-  if (effort === 'low') return 'low';
-  if (effort === 'high') return 'high';
-
-  return 'medium';
-}
-
-function calculateUsageCost(durationMs) {
-  const seconds = Math.max(0, durationMs) / 1000;
-
-  const cost = seconds / 6;
-
-  return Math.max(0.01, Number(cost.toFixed(2)));
+    return 'Gemini';
 }
 
 function getModelProvider(model) {
-  if (model === 'stealth/space-bunny-alpha') {
-    return 'openrouter';
-  }
+    if (model === 'stealth/space-bunny-alpha') {
+        return 'openrouter';
+    }
 
-  return 'gemini';
+    return 'google';
 }
 
-async function generateWithGemini({
-  model,
-  contents,
-  effort
+function getSystemPrompt() {
+    return `
+You are RDT-AI, an AI assistant focused on Roblox development.
+
+You specialize in:
+- Roblox Luau
+- Roblox Studio
+- Gameplay systems
+- UI systems
+- Procedural modeling
+- Animation
+- Rigging
+- Multiplayer systems
+- Debugging
+- Performance
+- Client/server architecture
+
+When providing Roblox implementation code:
+- Use Roblox Luau.
+- Do not invent Roblox APIs.
+- Do not invent asset IDs.
+- Prefer complete replacement scripts when fixing a script.
+- Clearly explain where scripts belong.
+- Respect server/client boundaries.
+- Keep server gameplay authority on the server.
+- Make code maintainable and readable.
+- Do not claim something was tested unless it actually was.
+- Do not place comments inside Roblox scripts unless the user asks for comments.
+
+For Roblox Studio requests, include exactly 5 useful feature recommendations at the end of a substantial code response.
+
+If the user asks something unrelated to Roblox, answer normally.
+`;
+}
+
+function extractGeminiText(response) {
+    if (!response) {
+        return '';
+    }
+
+    if (typeof response.text === 'string') {
+        return response.text;
+    }
+
+    if (typeof response.text === 'function') {
+        try {
+            return response.text();
+        } catch {
+        }
+    }
+
+    if (response.candidates?.length) {
+        const parts = response.candidates[0]?.content?.parts || [];
+
+        return parts
+            .map(part => part?.text || '')
+            .join('');
+    }
+
+    return '';
+}
+
+async function askGemini({
+    message,
+    history,
+    effort
 }) {
-  if (!ai) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
-  }
-
-  const response = await ai.models.generateContent({
-    model,
-    contents,
-    config: {
-      systemInstruction: SYSTEM_INSTRUCTION,
-      thinkingConfig: {
-        thinkingLevel: effort
-      }
+    if (!googleAI) {
+        throw new Error('GOOGLE_API_KEY is not configured.');
     }
-  });
 
-  return (
-    response.text ||
-    response.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || '')
-      .join('') ||
-    ''
-  );
+    const validEffort = normalizeEffort(effort);
+
+    const contents = [];
+
+    if (Array.isArray(history)) {
+        for (const item of history) {
+            if (!item || !item.role || typeof item.text !== 'string') {
+                continue;
+            }
+
+            const role =
+                item.role === 'assistant'
+                    ? 'model'
+                    : 'user';
+
+            contents.push({
+                role,
+                parts: [
+                    {
+                        text: item.text
+                    }
+                ]
+            });
+        }
+    }
+
+    contents.push({
+        role: 'user',
+        parts: [
+            {
+                text: message
+            }
+        ]
+    });
+
+    const response = await googleAI.models.generateContent({
+        model: 'gemini-3.6-flash',
+        contents,
+        config: {
+            systemInstruction: getSystemPrompt(),
+            thinkingConfig: {
+                thinkingLevel: validEffort
+            }
+        }
+    });
+
+    const text = extractGeminiText(response);
+
+    if (!text.trim()) {
+        throw new Error('Gemini returned an empty response.');
+    }
+
+    return text;
 }
 
-function convertHistoryForOpenRouter(history) {
-  const messages = [];
-
-  messages.push({
-    role: 'system',
-    content: SYSTEM_INSTRUCTION
-  });
-
-  if (!Array.isArray(history)) {
-    return messages;
-  }
-
-  for (const msg of history) {
-    if (!msg || !msg.role) {
-      continue;
+async function askSpaceBunny({
+    message,
+    history
+}) {
+    if (!OPENROUTER_API_KEY) {
+        throw new Error('OPENROUTER_API_KEY is not configured.');
     }
 
-    const role =
-      msg.role === 'model'
-        ? 'assistant'
-        : 'user';
-
-    const content = [];
-
-    if (msg.text) {
-      content.push({
-        type: 'text',
-        text: String(msg.text)
-      });
-    }
-
-    if (Array.isArray(msg.files)) {
-      for (const file of msg.files) {
-        if (!file?.data) {
-          continue;
+    const messages = [
+        {
+            role: 'system',
+            content: getSystemPrompt()
         }
+    ];
 
-        if (String(file.type || '').startsWith('image/')) {
-          content.push({
-            type: 'image_url',
-            image_url: {
-              url: file.data
+    if (Array.isArray(history)) {
+        for (const item of history) {
+            if (!item || !item.role || typeof item.text !== 'string') {
+                continue;
             }
-          });
-        } else if (String(file.type || '').startsWith('video/')) {
-          content.push({
-            type: 'video_url',
-            video_url: {
-              url: file.data
-            }
-          });
+
+            messages.push({
+                role:
+                    item.role === 'assistant'
+                        ? 'assistant'
+                        : 'user',
+                content: item.text
+            });
         }
-      }
-    }
-
-    if (content.length === 0) {
-      continue;
     }
 
     messages.push({
-      role,
-      content:
-        content.length === 1 && content[0].type === 'text'
-          ? content[0].text
-          : content
+        role: 'user',
+        content: message
     });
-  }
 
-  return messages;
+    const response = await fetch(
+        'https://openrouter.ai/api/v1/chat/completions',
+        {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://rdt-ai.com',
+                'X-Title': 'RDT-AI'
+            },
+            body: JSON.stringify({
+                model: 'stealth/space-bunny-alpha',
+                messages
+            })
+        }
+    );
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error(
+            `Space Bunny returned HTTP ${response.status}.`
+        );
+    }
+
+    if (!response.ok) {
+        const providerMessage =
+            data?.error?.message ||
+            data?.error ||
+            `HTTP ${response.status}`;
+
+        throw new Error(
+            `Space Bunny error: ${providerMessage}`
+        );
+    }
+
+    const text =
+        data?.choices?.[0]?.message?.content ||
+        '';
+
+    if (!text.trim()) {
+        throw new Error('Space Bunny returned an empty response.');
+    }
+
+    return text;
 }
 
-async function generateWithOpenRouter({
-  model,
-  history,
-  message,
-  files,
-  effort
-}) {
-  if (!OPENROUTER_API_KEY) {
-    throw new Error(
-      'OPENROUTER_API_KEY is not configured on the server.'
-    );
-  }
+function calculateCharge(elapsedSeconds) {
+    const rawCharge =
+        (elapsedSeconds / 60) * POINTS_PER_MINUTE;
 
-  const messages = convertHistoryForOpenRouter(history);
-
-  const currentContent = [];
-
-  if (message) {
-    currentContent.push({
-      type: 'text',
-      text: message
-    });
-  }
-
-  if (Array.isArray(files)) {
-    for (const file of files) {
-      if (!file?.data) {
-        continue;
-      }
-
-      const mimeType = String(file.type || '');
-
-      if (mimeType.startsWith('image/')) {
-        currentContent.push({
-          type: 'image_url',
-          image_url: {
-            url: file.data
-          }
-        });
-      } else if (mimeType.startsWith('video/')) {
-        currentContent.push({
-          type: 'video_url',
-          video_url: {
-            url: file.data
-          }
-        });
-      }
-    }
-  }
-
-  if (currentContent.length > 0) {
-    messages.push({
-      role: 'user',
-      content:
-        currentContent.length === 1 &&
-        currentContent[0].type === 'text'
-          ? currentContent[0].text
-          : currentContent
-    });
-  }
-
-  const body = {
-    model,
-    messages,
-    stream: false,
-    reasoning: {
-      effort,
-      exclude: true
-    }
-  };
-
-  const response = await fetch(
-    'https://openrouter.ai/api/v1/chat/completions',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer':
-          process.env.SITE_URL || '',
-        'X-Title': 'RDT-AI Studio'
-      },
-      body: JSON.stringify(body)
-    }
-  );
-
-  const rawText = await response.text();
-
-  let data;
-
-  try {
-    data = JSON.parse(rawText);
-  } catch {
-    throw new Error(
-      `OpenRouter returned invalid JSON: ${rawText.substring(0, 500)}`
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data?.error?.message ||
-      data?.error ||
-      `OpenRouter request failed with HTTP ${response.status}.`
-    );
-  }
-
-  return (
-    data?.choices?.[0]?.message?.content ||
-    ''
-  );
+    return roundNumber(rawCharge, 2);
 }
 
-app.get('/api/auth/session', (req, res) => {
-  const authenticatedUser = getAuthenticatedUser(req);
+loadUsers();
 
-  if (!authenticatedUser) {
-    return res.json({
-      authenticated: false
-    });
-  }
-
-  const { userId, user } = authenticatedUser;
-
-  res.json({
-    authenticated: true,
-    userId,
-    rdtpoints: Number(user.rdtpoints || 0),
-    totalUsage: Number(user.totalUsage || 0),
-    chats: user.chats || []
-  });
-});
-
-app.post('/api/auth/logout', (req, res) => {
-  clearSessionCookie(res);
-
-  res.json({
-    success: true
-  });
-});
-
-app.post('/api/bot/create-key', (req, res) => {
-  const secret = req.headers['x-bot-secret'];
-
-  if (
-    !secret ||
-    secret !== process.env.BOT_SECRET_KEY
-  ) {
-    return res.status(403).json({
-      error: 'Unauthorized bot access.'
-    });
-  }
-
-  const { discordId, points } = req.body;
-
-  if (!discordId) {
-    return res.status(400).json({
-      error: 'Missing discordId'
-    });
-  }
-
-  validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
-
-  const existingKey = Object.values(validApiKeys)
-    .find(k => k.discordId === discordId);
-
-  if (existingKey) {
-    return res.status(400).json({
-      error:
-        'You have already generated an API Key! Keys are strictly limited to one per user.'
-    });
-  }
-
-  const generatedKey =
-    'RDT-' +
-    crypto
-      .randomBytes(8)
-      .toString('hex')
-      .toUpperCase();
-
-  validApiKeys[generatedKey] = {
-    points: Number(points) || 25,
-    status: 'unused',
-    discordId,
-    createdAt: new Date().toISOString()
-  };
-
-  saveJSON(KEYS_FILE, validApiKeys);
-
-  res.json({
-    success: true,
-    apiKey: generatedKey
-  });
+app.get('/', (req, res) => {
+    res.sendFile(
+        path.join(PUBLIC_DIR, 'index.html')
+    );
 });
 
 app.post('/api/user/init', (req, res) => {
-  const bodyUserId = req.body?.userId;
+    try {
+        const userId = generateUserId();
 
-  const authenticatedUser = getAuthenticatedUser(req);
+        usersDB[userId] = {
+            userId,
+            apiKey: null,
+            authenticated: false,
+            points: 0,
+            totalUsage: 0,
+            totalUsageSeconds: 0,
+            createdAt: Date.now()
+        };
 
-  if (authenticatedUser) {
-    const { userId, user } = authenticatedUser;
+        saveUsers();
 
-    return res.json({
-      authenticated: true,
-      userId,
-      rdtpoints: Number(user.rdtpoints || 0),
-      totalUsage: Number(user.totalUsage || 0),
-      chats: user.chats || []
-    });
-  }
+        res.json({
+            success: true,
+            userId,
+            points: 0,
+            totalUsage: 0,
+            totalUsageSeconds: 0
+        });
+    } catch (error) {
+        console.error(error);
 
-  if (!bodyUserId) {
-    return res.status(400).json({
-      error: 'Missing userId'
-    });
-  }
-
-  const user = ensureUser(bodyUserId);
-
-  res.json({
-    authenticated: Boolean(user.authenticated),
-    rdtpoints: Number(user.rdtpoints || 0),
-    totalUsage: Number(user.totalUsage || 0),
-    chats: user.chats || []
-  });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to initialize user.'
+        });
+    }
 });
 
 app.post('/api/user/verify-key', (req, res) => {
-  const { userId, apiKey } = req.body;
+    try {
+        const {
+            userId,
+            apiKey
+        } = req.body || {};
 
-  if (!userId || !apiKey) {
-    return res.status(400).json({
-      error: 'Missing userId or apiKey'
-    });
-  }
+        if (!userId || !apiKey) {
+            return res.status(400).json({
+                success: false,
+                error: 'User ID and API key are required.'
+            });
+        }
 
-  validApiKeys = loadJSON(KEYS_FILE, validApiKeys);
-  usersDB = loadJSON(DB_FILE, usersDB);
+        const user = usersDB[userId];
 
-  const keyData = validApiKeys[apiKey];
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                error: 'User was not found.'
+            });
+        }
 
-  if (!keyData) {
-    return res.status(400).json({
-      error:
-        'Invalid API Key. Generate one from our Discord server.'
-    });
-  }
+        const matchingUserId = Object.keys(usersDB).find(
+            id => usersDB[id]?.apiKey === apiKey
+        );
 
-  if (
-    keyData.status === 'used' &&
-    keyData.usedBy !== userId
-  ) {
-    return res.status(400).json({
-      error:
-        'This API Key has already been redeemed by another account.'
-    });
-  }
+        if (!matchingUserId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid API key.'
+            });
+        }
 
-  if (!usersDB[userId]) {
-    usersDB[userId] = {
-      rdtpoints: 50,
-      totalUsage: 0,
-      authenticated: false,
-      lastKeyUsed: null,
-      chats: []
-    };
-  }
+        const storedUser = usersDB[matchingUserId];
 
-  if (keyData.status === 'unused') {
-    const bonusPoints =
-      Number(keyData.points) || 25;
+        if (matchingUserId !== userId) {
+            delete usersDB[userId];
 
-    usersDB[userId].rdtpoints =
-      Number(usersDB[userId].rdtpoints || 0) +
-      bonusPoints;
+            storedUser.userId = matchingUserId;
 
-    keyData.status = 'used';
-    keyData.usedBy = userId;
-    keyData.usedAt = new Date().toISOString();
-  }
+            saveUsers();
 
-  usersDB[userId].authenticated = true;
+            return res.json({
+                success: true,
+                userId: matchingUserId,
+                points: Number(storedUser.points || 0),
+                totalUsage: Number(storedUser.totalUsage || 0),
+                totalUsageSeconds: Number(
+                    storedUser.totalUsageSeconds || 0
+                ),
+                authenticated: true
+            });
+        }
 
-  usersDB[userId].lastKeyUsed = apiKey;
+        storedUser.authenticated = true;
 
-  usersDB[userId].lastAuthenticatedAt =
-    new Date().toISOString();
+        saveUsers();
 
-  saveJSON(DB_FILE, usersDB);
-  saveJSON(KEYS_FILE, validApiKeys);
+        return res.json({
+            success: true,
+            userId,
+            points: Number(storedUser.points || 0),
+            totalUsage: Number(storedUser.totalUsage || 0),
+            totalUsageSeconds: Number(
+                storedUser.totalUsageSeconds || 0
+            ),
+            authenticated: true
+        });
+    } catch (error) {
+        console.error(error);
 
-  setSessionCookie(res, userId);
-
-  res.json({
-    success: true,
-    authenticated: true,
-    rdtpoints: Number(usersDB[userId].rdtpoints || 0),
-    totalUsage: Number(usersDB[userId].totalUsage || 0)
-  });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to verify API key.'
+        });
+    }
 });
 
-app.post('/api/user/save-chats', (req, res) => {
-  const authenticatedUser =
-    getAuthenticatedUser(req);
+app.post('/api/user/link-key', (req, res) => {
+    try {
+        const {
+            userId,
+            apiKey
+        } = req.body || {};
 
-  if (!authenticatedUser) {
-    return res.status(403).json({
-      error: 'Not authenticated.'
-    });
-  }
+        if (!userId || !apiKey) {
+            return res.status(400).json({
+                success: false,
+                error: 'User ID and API key are required.'
+            });
+        }
 
-  const { userId, chats } = req.body;
+        if (!usersDB[userId]) {
+            usersDB[userId] = {
+                userId,
+                apiKey,
+                authenticated: true,
+                points: 0,
+                totalUsage: 0,
+                totalUsageSeconds: 0,
+                createdAt: Date.now()
+            };
+        } else {
+            usersDB[userId].apiKey = apiKey;
+            usersDB[userId].authenticated = true;
+        }
 
-  if (userId !== authenticatedUser.userId) {
-    return res.status(403).json({
-      error: 'Invalid user session.'
-    });
-  }
+        saveUsers();
 
-  usersDB = loadJSON(DB_FILE, usersDB);
+        res.json({
+            success: true,
+            points: Number(usersDB[userId].points || 0),
+            totalUsage: Number(usersDB[userId].totalUsage || 0),
+            totalUsageSeconds: Number(
+                usersDB[userId].totalUsageSeconds || 0
+            )
+        });
+    } catch (error) {
+        console.error(error);
 
-  if (!usersDB[userId]) {
-    return res.status(404).json({
-      error: 'User not found.'
-    });
-  }
+        res.status(500).json({
+            success: false,
+            error: 'Failed to link API key.'
+        });
+    }
+});
 
-  usersDB[userId].chats =
-    Array.isArray(chats) ? chats : [];
+app.post('/api/bot/create-key', (req, res) => {
+    try {
+        const {
+            secret,
+            discordUserId,
+            points
+        } = req.body || {};
 
-  saveJSON(DB_FILE, usersDB);
+        if (!BOT_SECRET_KEY || secret !== BOT_SECRET_KEY) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized.'
+            });
+        }
 
-  res.json({
-    success: true
-  });
+        if (!discordUserId) {
+            return res.status(400).json({
+                success: false,
+                error: 'Discord user ID is required.'
+            });
+        }
+
+        const existingUserId = Object.keys(usersDB).find(
+            id =>
+                usersDB[id]?.discordUserId === discordUserId
+        );
+
+        if (existingUserId) {
+            const existingUser = usersDB[existingUserId];
+
+            return res.json({
+                success: true,
+                userId: existingUserId,
+                apiKey: existingUser.apiKey,
+                points: Number(existingUser.points || 0)
+            });
+        }
+
+        const userId = generateUserId();
+        const apiKey = generateApiKey();
+
+        usersDB[userId] = {
+            userId,
+            discordUserId,
+            apiKey,
+            authenticated: true,
+            points: Number(points || 0),
+            totalUsage: 0,
+            totalUsageSeconds: 0,
+            createdAt: Date.now()
+        };
+
+        saveUsers();
+
+        res.json({
+            success: true,
+            userId,
+            apiKey,
+            points: Number(points || 0)
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            success: false,
+            error: 'Failed to create API key.'
+        });
+    }
 });
 
 app.post('/api/chat', async (req, res) => {
-  const requestStartedAt = Date.now();
+    const serverStartedAt = process.hrtime.bigint();
 
-  try {
-    const authenticatedUser =
-      getAuthenticatedUser(req);
+    try {
+        const {
+            userId,
+            message,
+            history,
+            model,
+            effort,
+            search
+        } = req.body || {};
 
-    if (!authenticatedUser) {
-      return res.status(403).json({
-        error:
-          'Your session has expired. Please authenticate again.'
-      });
-    }
-
-    const {
-      history,
-      message,
-      files,
-      model,
-      effort
-    } = req.body;
-
-    const userId =
-      authenticatedUser.userId;
-
-    usersDB = loadJSON(DB_FILE, usersDB);
-
-    const user = usersDB[userId];
-
-    if (!user) {
-      return res.status(403).json({
-        error: 'User account not found.'
-      });
-    }
-
-    const availablePoints =
-      Number(user.rdtpoints || 0);
-
-    if (availablePoints <= 0) {
-      return res.status(400).json({
-        error:
-          'Insufficient RDT Points. Generate bonus keys in Discord!'
-      });
-    }
-
-    const selectedModel =
-      model || 'gemini-3.6-flash';
-
-    const selectedEffort =
-      normalizeEffort(effort);
-
-    const provider =
-      getModelProvider(selectedModel);
-
-    let replyText = '';
-
-    if (provider === 'openrouter') {
-      replyText =
-        await generateWithOpenRouter({
-          model: selectedModel,
-          history: Array.isArray(history)
-            ? history
-            : [],
-          message: message || '',
-          files: Array.isArray(files)
-            ? files
-            : [],
-          effort: selectedEffort
-        });
-    } else {
-      const formattedContents = [];
-
-      if (Array.isArray(history)) {
-        history.forEach(msg => {
-          const role =
-            msg.role === 'user'
-              ? 'user'
-              : 'model';
-
-          const parts = [];
-
-          if (msg.text) {
-            parts.push({
-              text: msg.text
+        if (!userId) {
+            return res.status(401).json({
+                success: false,
+                error: 'User ID is required.'
             });
-          }
+        }
 
-          if (
-            Array.isArray(msg.files)
-          ) {
-            msg.files.forEach(file => {
-              if (!file?.data) {
-                return;
-              }
+        const user = usersDB[userId];
 
-              const base64Data =
-                file.data.includes(',')
-                  ? file.data.split(',')[1]
-                  : file.data;
-
-              parts.push({
-                inlineData: {
-                  mimeType:
-                    file.type ||
-                    'image/png',
-                  data: base64Data
-                }
-              });
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: 'User session was not found.'
             });
-          }
+        }
 
-          if (parts.length > 0) {
-            formattedContents.push({
-              role,
-              parts
+        if (!user.authenticated) {
+            return res.status(401).json({
+                success: false,
+                error: 'Authentication required.'
             });
-          }
+        }
+
+        if (!message || typeof message !== 'string') {
+            return res.status(400).json({
+                success: false,
+                error: 'Message is required.'
+            });
+        }
+
+        const currentPoints = Number(user.points || 0);
+
+        if (currentPoints <= 0) {
+            return res.status(402).json({
+                success: false,
+                error: 'You do not have enough points.',
+                remainingPoints: currentPoints
+            });
+        }
+
+        const selectedModel =
+            model === 'stealth/space-bunny-alpha'
+                ? 'stealth/space-bunny-alpha'
+                : 'gemini-3.6-flash';
+
+        const selectedModelName =
+            getModelName(selectedModel);
+
+        const selectedProvider =
+            getModelProvider(selectedModel);
+
+        const selectedEffort =
+            normalizeEffort(effort);
+
+        let reply;
+
+        if (selectedProvider === 'openrouter') {
+            reply = await askSpaceBunny({
+                message,
+                history
+            });
+        } else {
+            reply = await askGemini({
+                message,
+                history,
+                effort: selectedEffort
+            });
+        }
+
+        const elapsedNanoseconds =
+            process.hrtime.bigint() - serverStartedAt;
+
+        const elapsedSeconds =
+            Number(elapsedNanoseconds) / 1_000_000_000;
+
+        const roundedElapsed =
+            roundNumber(elapsedSeconds, 2);
+
+        const pointsCharged =
+            calculateCharge(elapsedSeconds);
+
+        user.points = roundNumber(
+            Math.max(
+                0,
+                Number(user.points || 0) - pointsCharged
+            ),
+            2
+        );
+
+        user.totalUsage =
+            Number(user.totalUsage || 0) + 1;
+
+        user.totalUsageSeconds =
+            Number(user.totalUsageSeconds || 0) +
+            elapsedSeconds;
+
+        saveUsers();
+
+        res.json({
+            success: true,
+
+            reply,
+
+            model: selectedModel,
+            modelName: selectedModelName,
+
+            effort: selectedEffort,
+
+            search: Boolean(search),
+
+            elapsedSeconds: roundedElapsed,
+
+            pointsCharged,
+
+            remainingPoints: roundNumber(
+                user.points,
+                2
+            ),
+
+            totalUsage: user.totalUsage,
+
+            totalUsageSeconds: roundNumber(
+                user.totalUsageSeconds,
+                2
+            )
         });
-      }
+    } catch (error) {
+        const elapsedNanoseconds =
+            process.hrtime.bigint() - serverStartedAt;
 
-      const currentParts = [];
+        const elapsedSeconds =
+            Number(elapsedNanoseconds) / 1_000_000_000;
 
-      if (message) {
-        currentParts.push({
-          text: message
-        });
-      }
+        console.error('Chat error:', error);
 
-      if (Array.isArray(files)) {
-        files.forEach(file => {
-          if (!file?.data) {
-            return;
-          }
-
-          const base64Data =
-            file.data.includes(',')
-              ? file.data.split(',')[1]
-              : file.data;
-
-          currentParts.push({
-            inlineData: {
-              mimeType:
-                file.type ||
-                'image/png',
-              data: base64Data
-            }
-          });
-        });
-      }
-
-      if (currentParts.length > 0) {
-        formattedContents.push({
-          role: 'user',
-          parts: currentParts
-        });
-      }
-
-      if (
-        formattedContents.length > 0 &&
-        formattedContents[
-          formattedContents.length - 1
-        ].role === 'model'
-      ) {
-        formattedContents.pop();
-      }
-
-      replyText =
-        await generateWithGemini({
-          model: selectedModel,
-          contents: formattedContents,
-          effort: selectedEffort
+        res.status(500).json({
+            success: false,
+            error:
+                error?.message ||
+                'Failed to generate response.',
+            elapsedSeconds: roundNumber(
+                elapsedSeconds,
+                2
+            )
         });
     }
-
-    if (!replyText) {
-      throw new Error(
-        'The selected model returned an empty response.'
-      );
-    }
-
-    const durationMs =
-      Date.now() - requestStartedAt;
-
-    const usageCost =
-      calculateUsageCost(durationMs);
-
-    if (
-      Number(user.rdtpoints || 0) <
-      usageCost
-    ) {
-      return res.status(400).json({
-        error:
-          'Not enough RDT Points to pay for this response.',
-        requiredPoints: usageCost,
-        remainingPoints:
-          Number(user.rdtpoints || 0)
-      });
-    }
-
-    user.rdtpoints = Number(
-      (
-        Number(user.rdtpoints || 0) -
-        usageCost
-      ).toFixed(2)
-    );
-
-    user.totalUsage =
-      Number(user.totalUsage || 0) + 1;
-
-    user.lastModel = selectedModel;
-    user.lastEffort = selectedEffort;
-    user.lastResponseDurationMs =
-      durationMs;
-    user.lastUsageCost =
-      usageCost;
-
-    saveJSON(DB_FILE, usersDB);
-
-    res.json({
-      reply: replyText,
-      model: selectedModel,
-      provider,
-      effort: selectedEffort,
-      durationMs,
-      durationSeconds:
-        Number((durationMs / 1000).toFixed(2)),
-      usageCost,
-      remainingPoints:
-        user.rdtpoints,
-      totalUsage:
-        user.totalUsage
-    });
-
-  } catch (error) {
-    console.error('API Error:', error);
-
-    res.status(500).json({
-      error:
-        error?.message ||
-        'Failed to generate response.'
-    });
-  }
 });
 
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    geminiConfigured: Boolean(GEMINI_API_KEY),
-    openrouterConfigured:
-      Boolean(OPENROUTER_API_KEY),
-    time: new Date().toISOString()
-  });
+app.get('/api/user/stats/:userId', (req, res) => {
+    try {
+        const user = usersDB[req.params.userId];
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                error: 'User was not found.'
+            });
+        }
+
+        res.json({
+            success: true,
+            points: Number(user.points || 0),
+            totalUsage: Number(user.totalUsage || 0),
+            totalUsageSeconds: roundNumber(
+                Number(user.totalUsageSeconds || 0),
+                2
+            )
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            success: false,
+            error: 'Failed to load user statistics.'
+        });
+    }
 });
 
 app.listen(PORT, () => {
-  console.log(
-    `Server active on port ${PORT}`
-  );
+    console.log(`RDT-AI running on port ${PORT}`);
 });

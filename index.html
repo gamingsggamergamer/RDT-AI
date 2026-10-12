@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RDT-AI — Cyber Workspace</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            50: '#f0fdfa',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            900: '#134e4a',
+                            neon: '#00ffcc',
+                            purple: '#a855f7',
+                            pink: '#ec4899',
+                            dark: '#030712'
+                        }
+                    },
+                    boxShadow: {
+                        'neon-glow': '0 0 20px rgba(0, 255, 204, 0.35)',
+                        'purple-glow': '0 0 20px rgba(168, 85, 247, 0.35)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Glassmorphism Styles */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-panel-neon {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            box-shadow: 0 0 25px -5px rgba(0, 255, 204, 0.15);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(3, 7, 18, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 204, 0.4);
+        }
+
+        /* Markdown Styles */
+        .chat-content p { margin-bottom: 0.75rem; line-height: 1.6; }
+        .chat-content p:last-child { margin-bottom: 0; }
+        .chat-content pre {
+            background: #090d16;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.875rem;
+        }
+        .chat-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-size: 0.85em;
+            color: #00ffcc;
+        }
+        .chat-content pre code {
+            background: transparent;
+            padding: 0;
+            color: #e2e8f0;
+        }
+        .chat-content ul, .chat-content ol { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        .chat-content ul { list-style-type: disc; }
+        .chat-content ol { list-style-type: decimal; }
+    </style>
+</head>
+<body class="h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+    <!-- Interactive Canvas Particles Background -->
+    <canvas id="particle-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-20"></canvas>
+
+    <!-- Top Navigation Header -->
+    <header class="relative z-20 h-16 glass-panel border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <button id="toggle-sidebar-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-2">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-teal-400 to-purple-600 p-[1px] shadow-neon-glow">
+                    <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
+                        <i class="fa-solid fa-bolt text-cyan-400 text-base"></i>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-extrabold text-lg tracking-wider bg-gradient-to-r from-cyan-400 via-teal-300 to-purple-400 bg-clip-text text-transparent">RDT-AI</span>
+                    <span class="text-[10px] text-slate-400 -mt-1 font-mono">v6.1 PRO WORKSPACE</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header Actions: Balance, Promo, Auth -->
+        <div class="flex items-center space-x-2 md:space-x-4">
+            <!-- Live Credits Pill -->
+            <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 rounded-full px-3.5 py-1.5 shadow-inner">
+                <i class="fa-solid fa-wallet text-cyan-400 text-xs"></i>
+                <span class="text-xs text-slate-400">Balance:</span>
+                <span id="user-credits-display" class="font-mono text-xs font-bold text-emerald-400">$0.00</span>
+            </div>
+
+            <!-- Promo Button -->
+            <button id="open-promo-btn" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 hover:from-purple-600/50 hover:to-pink-600/50 border border-purple-500/40 text-purple-300 text-xs font-medium px-3 py-1.5 rounded-full transition-all flex items-center space-x-1.5 shadow-purple-glow">
+                <i class="fa-solid fa-ticket text-pink-400"></i>
+                <span class="hidden md:inline">Redeem Coupon</span>
+            </button>
+
+            <!-- User Auth Indicator / Button -->
+            <button id="auth-modal-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-2">
+                <i class="fa-solid fa-circle-user text-cyan-400 text-sm" id="user-avatar-icon"></i>
+                <span id="user-name-display" class="max-w-[100px] truncate">Guest</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="relative z-10 flex-1 flex overflow-hidden">
+
+        <!-- Mobile Drawer Backdrop Overlay (No Blur) -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/70 z-30 hidden transition-opacity"></div>
+
+        <!-- Left Sidebar Options & Config Panel -->
+        <aside id="sidebar-panel" class="fixed md:static inset-y-0 left-0 z-40 w-80 glass-panel border-r border-slate-800/80 transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
+            <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i> Control Panel
+                </span>
+                <button id="close-sidebar-btn" class="md:hidden text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-5 flex-1 overflow-y-auto">
+                <!-- AI Model Selector Dropdown -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-microchip text-cyan-400"></i> Active Model
+                    </label>
+                    <div class="relative">
+                        <select id="model-select" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/80 transition-all appearance-none cursor-pointer code-font">
+                            <optgroup label="OpenAI (9 Models)">
+                                <option value="gpt-6.1-sol" selected>gpt-6.1-sol ($0.064/1M)</option>
+                                <option value="gpt-6-astra">gpt-6-astra ($0.32/1M)</option>
+                                <option value="gpt-6-sol">gpt-6-sol ($0.064/1M)</option>
+                                <option value="gpt-6-luna">gpt-6-luna ($0.0032/1M)</option>
+                                <option value="gpt-5.6-sol">gpt-5.6-sol ($0.128/1M)</option>
+                                <option value="gpt-5.6-terra">gpt-5.6-terra ($0.064/1M)</option>
+                                <option value="gpt-5.6-luna">gpt-5.6-luna ($0.0064/1M)</option>
+                                <option value="gpt-5.5">gpt-5.5 ($0.16/1M)</option>
+                                <option value="codex-auto-review">codex-auto-review ($0.0064/1M)</option>
+                            </optgroup>
+                            <optgroup label="Google Gemini (7 Models)">
+                                <option value="gemini-3.8-flash">gemini-3.8-flash ($0.075/1M)</option>
+                                <option value="gemini-3.7-flash">gemini-3.7-flash ($0.075/1M)</option>
+                                <option value="gemini-3.6-flash">gemini-3.6-flash ($0.075/1M)</option>
+                                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite ($0.03/1M)</option>
+                                <option value="gemini-3.1-pro">gemini-3.1-pro ($0.20/1M)</option>
+                                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite ($0.025/1M)</option>
+                                <option value="gemini-3-flash">gemini-3-flash ($0.05/1M)</option>
+                            </optgroup>
+                            <optgroup label="xAI Grok (3 Models)">
+                                <option value="grok-4.7">grok-4.7 ($0.24/1M)</option>
+                                <option value="grok-4.6">grok-4.6 ($0.24/1M)</option>
+                                <option value="grok-4.5">grok-4.5 ($0.24/1M)</option>
+                            </optgroup>
+                            <optgroup label="Z.ai Chinese (2 Models)">
+                                <option value="glm-5.3">glm-5.3 ($0.91/1M)</option>
+                                <option value="glm-5.3-flash">glm-5.3-flash ($0.0975/1M)</option>
+                            </optgroup>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- Model Reasoning Effort Control -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-brain text-purple-400"></i> Reasoning Effort
+                        </span>
+                        <span id="effort-value-badge" class="text-[10px] font-mono text-cyan-400 bg-cyan-950 border border-cyan-800 px-2 py-0.5 rounded-md uppercase">HIGH</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                        <button type="button" data-effort="low" class="effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white">Low</button>
+                        <button type="button" data-effort="medium" class="effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white">Medium</button>
+                        <button type="button" data-effort="high" class="effort-btn text-xs py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 text-black font-bold shadow-sm">High</button>
+                    </div>
+                </div>
+
+                <!-- Clear Chat Action -->
+                <div class="pt-2">
+                    <button id="clear-chat-btn" class="w-full bg-slate-900 hover:bg-red-950/40 text-slate-300 hover:text-red-300 border border-slate-800 hover:border-red-800/50 rounded-xl py-2.5 px-3 text-xs font-semibold transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can text-xs"></i> Clear Conversation
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer Stats -->
+            <div class="p-4 border-t border-slate-800/80 bg-slate-950/50 text-[11px] text-slate-500 space-y-1">
+                <div class="flex justify-between">
+                    <span>Usage Rate:</span>
+                    <span class="text-slate-300 font-mono">$0.10 / sec</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Endpoint Status:</span>
+                    <span class="text-emerald-400 flex items-center gap-1 font-mono"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950/40">
+
+            <!-- Chat Output Scroll View -->
+            <div id="chat-box" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                <!-- Default AI Welcome Message -->
+                <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
+                        <p class="font-semibold text-cyan-300 mb-1">Your workflow is ready</p>
+                        <p>Welcome! Your workspace is fully ready, send me a message whenever your ready.</p>
+                        <p class="text-xs text-slate-400 mt-2 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-cyan-400"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">Find Code</code> find codes from our community!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active File Previews Container -->
+            <div id="attachment-preview-bar" class="hidden px-4 md:px-6 py-2 bg-slate-900/80 border-t border-slate-800/80 flex items-center gap-3 overflow-x-auto">
+                <span class="text-xs text-slate-400 font-semibold shrink-0">Attachments:</span>
+                <div id="preview-list" class="flex items-center gap-2"></div>
+            </div>
+
+            <!-- Streaming / Computing Live Status Indicator -->
+            <div id="status-bar" class="hidden px-6 py-1.5 bg-cyan-950/30 border-t border-cyan-800/30 text-xs text-cyan-400 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-spinner fa-spin text-cyan-300"></i>
+                    <span id="status-text font-mono">Model calculating response... ($0.10/s active)</span>
+                </div>
+                <button id="stop-generation-btn" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/50 text-[10px] uppercase font-mono px-2 py-0.5 rounded transition-all">
+                    <i class="fa-solid fa-stop text-[8px] mr-1"></i> Stop
+                </button>
+            </div>
+
+            <!-- Chat Prompt Input Area (No Bottom Text) -->
+            <div class="p-4 md:p-6 bg-slate-950/80 border-t border-slate-800/80">
+                <form id="chat-form" class="max-w-4xl mx-auto flex flex-col space-y-3">
+                    <div class="relative glass-panel-neon rounded-2xl p-2 transition-all">
+                        <textarea id="user-prompt" rows="2" placeholder="Ask anything, attach code files, or paste images..." class="w-full bg-transparent text-slate-100 placeholder-slate-500 px-3 py-2 focus:outline-none resize-none text-sm leading-relaxed"></textarea>
+
+                        <!-- Input Controls Toolbar -->
+                        <div class="flex items-center justify-between pt-2 px-2 border-t border-slate-800/50">
+                            <div class="flex items-center space-x-1">
+                                <!-- Multi-Image Upload Button -->
+                                <button type="button" id="upload-images-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all" title="Attach Images (Multi-select)">
+                                    <i class="fa-solid fa-image text-base"></i>
+                                </button>
+                                <input type="file" id="image-file-input" multiple accept="image/*" class="hidden">
+
+                                <!-- Multi-File Upload Button -->
+                                <button type="button" id="upload-files-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all" title="Attach Code/Text Files (Multi-select)">
+                                    <i class="fa-solid fa-paperclip text-base"></i>
+                                </button>
+                                <input type="file" id="doc-file-input" multiple accept=".txt,.js,.py,.html,.css,.json,.md,.cpp,.c,.cs,.java" class="hidden">
+                            </div>
+
+                            <button type="submit" id="send-btn" class="bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold px-5 py-2 rounded-xl transition-all shadow-neon-glow flex items-center space-x-2 disabled:opacity-50">
+                                <span>Send</span>
+                                <i class="fa-solid fa-paper-plane text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Promo Redemption Modal -->
+    <div id="promo-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
+            <button id="close-promo-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-500/40 flex items-center justify-center text-purple-400 text-xl">
+                    <i class="fa-solid fa-ticket"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">Redeem Coupon</h3>
+                    <p class="text-xs text-slate-400">Claim your $25 credit bonus</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Coupon Code</label>
+                    <input type="text" id="promo-input" placeholder="Enter coupon code" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 uppercase font-mono tracking-widest focus:outline-none focus:border-purple-500">
+                </div>
+
+                <div id="promo-msg" class="text-xs hidden p-3 rounded-xl"></div>
+
+                <button id="apply-promo-btn" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-purple-glow">
+                    Redeem $25 Credit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Auth Login/Signup Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
+            <button id="close-auth-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-cyan-950 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-xl">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white" id="auth-title">User Sign In</h3>
+                    <p class="text-xs text-slate-400">Save conversation state & usage history</p>
+                </div>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Username</label>
+                    <input type="text" id="auth-username" required placeholder="Enter username" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-2.5 rounded-xl transition-all shadow-neon-glow">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-4 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <button id="toggle-auth-mode-btn" class="text-cyan-400 font-semibold hover:underline ml-1">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Internal Config Store (Mock API JSON Vault) -->
+    <script id="vault-config" type="application/json">
+        {
+            "provider": "relay",
+            "baseUrl": "https://codex-relay.codes/v1",
+            "apiKey": "sk-xTWLoQfCNDbY6FQaxqjjBq2eK5UiPaIoP7bbpQWFhAmNBNgh",
+            "ratePerSec": 0.10
+        }
+    </script>
+
+    <!-- Application Script Logic -->
+    <script>
+        // System Configuration Vault
+        const API_VAULT = JSON.parse(document.getElementById('vault-config').textContent);
+
+        // Persistent App State
+        let state = {
+            user: null,
+            credits: 0.00,
+            redeemedCoupons: [],
+            reasoningEffort: "high",
+            model: "gpt-6.1-sol",
+            messages: [],
+            attachments: []
+        };
+
+        // Active AbortController for Stopping Requests
+        let currentAbortController = null;
+        let activeBillingTimer = null;
+
+        // Load Persisted User Session
+        function initSession() {
+            const savedState = localStorage.getItem('rdt_ai_session');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    state.user = parsed.user || null;
+                    state.credits = parsed.credits || 0.00;
+                    state.redeemedCoupons = parsed.redeemedCoupons || [];
+                } catch (e) {
+                    console.error("Session load error", e);
+                }
+            }
+            updateUserUI();
+        }
+
+        function saveSession() {
+            localStorage.setItem('rdt_ai_session', JSON.stringify({
+                user: state.user,
+                credits: state.credits,
+                redeemedCoupons: state.redeemedCoupons
+            }));
+        }
+
+        function updateUserUI() {
+            const nameDisplay = document.getElementById('user-name-display');
+            const creditDisplay = document.getElementById('user-credits-display');
+            const avatarIcon = document.getElementById('user-avatar-icon');
+
+            if (state.user) {
+                nameDisplay.textContent = state.user;
+                avatarIcon.className = "fa-solid fa-circle-user text-emerald-400 text-sm";
+            } else {
+                nameDisplay.textContent = "Guest";
+                avatarIcon.className = "fa-solid fa-circle-user text-cyan-400 text-sm";
+            }
+
+            creditDisplay.textContent = `$${state.credits.toFixed(2)}`;
+        }
+
+        // Particle Canvas Animation
+        function initCanvas() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const particles = Array.from({ length: 45 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                size: Math.random() * 2 + 1
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = '#00ffcc';
+                ctx.strokeStyle = 'rgba(0, 255, 204, 0.08)';
+
+                particles.forEach((p, i) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                        if (dist < 120) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    }
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // Sidebar Actions
+        const sidebar = document.getElementById('sidebar-panel');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
+        function toggleSidebar(open) {
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => toggleSidebar(true));
+        document.getElementById('close-sidebar-btn').addEventListener('click', () => toggleSidebar(false));
+        sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+        // Reasoning Effort Switcher
+        document.querySelectorAll('.effort-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.effort-btn').forEach(b => {
+                    b.className = "effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white";
+                });
+                const selected = e.target.getAttribute('data-effort');
+                state.reasoningEffort = selected;
+                e.target.className = "effort-btn text-xs py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 text-black font-bold shadow-sm";
+                document.getElementById('effort-value-badge').textContent = selected.toUpperCase();
+            });
+        });
+
+        // Model Selector
+        document.getElementById('model-select').addEventListener('change', (e) => {
+            state.model = e.target.value;
+        });
+
+        // Clear Chat
+        document.getElementById('clear-chat-btn').addEventListener('click', () => {
+            state.messages = [];
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = `
+                <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
+                        <p class="font-semibold text-cyan-300 mb-1">RDT-AI System Reset</p>
+                        <p>Conversation history has been cleared.</p>
+                    </div>
+                </div>
+            `;
+        });
+
+        // Multi-File & Multi-Image Upload Logic
+        const imageFileInput = document.getElementById('image-file-input');
+        const docFileInput = document.getElementById('doc-file-input');
+        const previewBar = document.getElementById('attachment-preview-bar');
+        const previewList = document.getElementById('preview-list');
+
+        document.getElementById('upload-images-btn').addEventListener('click', () => imageFileInput.click());
+        document.getElementById('upload-files-btn').addEventListener('click', () => docFileInput.click());
+
+        imageFileInput.addEventListener('change', (e) => handleFiles(e.target.files, 'image'));
+        docFileInput.addEventListener('change', (e) => handleFiles(e.target.files, 'document'));
+
+        function handleFiles(files, type) {
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const item = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        type: type,
+                        content: e.target.result
+                    };
+                    state.attachments.push(item);
+                    renderPreviews();
+                };
+                if (type === 'image') {
+                    reader.readAsDataURL(file);
+                } else {
+                    reader.readAsText(file);
+                }
+            });
+        }
+
+        function renderPreviews() {
+            if (state.attachments.length === 0) {
+                previewBar.classList.add('hidden');
+                return;
+            }
+            previewBar.classList.remove('hidden');
+            previewList.innerHTML = '';
+
+            state.attachments.forEach(att => {
+                const pill = document.createElement('div');
+                pill.className = "bg-slate-800 border border-slate-700 text-xs text-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-2 shrink-0";
+                
+                const iconClass = att.type === 'image' ? 'fa-image text-cyan-400' : 'fa-file-code text-purple-400';
+                pill.innerHTML = `
+                    <i class="fa-solid ${iconClass}"></i>
+                    <span class="max-w-[120px] truncate">${att.name}</span>
+                    <button type="button" onclick="removeAttachment(${att.id})" class="text-slate-400 hover:text-red-400 ml-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                previewList.appendChild(pill);
+            });
+        }
+
+        window.removeAttachment = function(id) {
+            state.attachments = state.attachments.filter(a => a.id !== id);
+            renderPreviews();
+        };
+
+        // Promo Redemption Engine
+        const promoModal = document.getElementById('promo-modal');
+        const promoInput = document.getElementById('promo-input');
+        const promoMsg = document.getElementById('promo-msg');
+
+        document.getElementById('open-promo-btn').addEventListener('click', () => {
+            promoModal.classList.remove('hidden');
+            promoMsg.classList.add('hidden');
+            promoInput.value = '';
+        });
+
+        document.getElementById('close-promo-modal').addEventListener('click', () => {
+            promoModal.classList.add('hidden');
+        });
+
+        document.getElementById('apply-promo-btn').addEventListener('click', () => {
+            const code = promoInput.value.trim().toUpperCase();
+            if (code === 'TEAMWORK') {
+                if (state.redeemedCoupons.includes('TEAMWORK')) {
+                    promoMsg.className = "text-xs p-3 rounded-xl bg-amber-950/60 border border-amber-800 text-amber-300 block";
+                    promoMsg.textContent = "⚠️ Coupon 'TEAMWORK' has already been claimed on this session.";
+                } else {
+                    state.credits += 25.00;
+                    state.redeemedCoupons.push('TEAMWORK');
+                    saveSession();
+                    updateUserUI();
+                    promoMsg.className = "text-xs p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 block";
+                    promoMsg.textContent = "🎉 Coupon redeemed successfully! $25.00 has been added to your credits.";
+                }
+            } else {
+                promoMsg.className = "text-xs p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 block";
+                promoMsg.textContent = "❌ Invalid promo code. Please check the code and try again.";
+            }
+        });
+
+        // User Auth Modal Logic
+        const authModal = document.getElementById('auth-modal');
+        let isSignUpMode = false;
+
+        document.getElementById('auth-modal-btn').addEventListener('click', () => {
+            authModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-auth-modal').addEventListener('click', () => {
+            authModal.classList.add('hidden');
+        });
+
+        document.getElementById('toggle-auth-mode-btn').addEventListener('click', () => {
+            isSignUpMode = !isSignUpMode;
+            document.getElementById('auth-title').textContent = isSignUpMode ? "Create Account" : "User Sign In";
+            document.getElementById('auth-submit-btn').textContent = isSignUpMode ? "Sign Up" : "Sign In";
+            document.getElementById('auth-toggle-text').textContent = isSignUpMode ? "Already have an account?" : "Don't have an account?";
+            document.getElementById('toggle-auth-mode-btn').textContent = isSignUpMode ? "Sign In" : "Create Account";
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('auth-username').value.trim();
+            if (username) {
+                state.user = username;
+                saveSession();
+                updateUserUI();
+                authModal.classList.add('hidden');
+            }
+        });
+
+        // Chat Generation & API Streaming Engine
+        const chatForm = document.getElementById('chat-form');
+        const userPrompt = document.getElementById('user-prompt');
+        const chatBox = document.getElementById('chat-box');
+        const statusBar = document.getElementById('status-bar');
+
+        userPrompt.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.requestSubmit();
+            }
+        });
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // STRICT CREDIT CHECK: Block if credits are 0 or below
+            if (state.credits <= 0) {
+                alert("⚠️ Insufficient credits! Please redeem coupon 'TEAMWORK' to claim $25 in credits before chatting.");
+                promoModal.classList.remove('hidden');
+                return;
+            }
+
+            const text = userPrompt.value.trim();
+            if (!text && state.attachments.length === 0) return;
+
+            // Construct payload content
+            let finalContent = text;
+            if (state.attachments.length > 0) {
+                const docContents = state.attachments
+                    .filter(a => a.type === 'document')
+                    .map(a => `\n\n--- Attachment: ${a.name} ---\n${a.content}`)
+                    .join('');
+                
+                finalContent += docContents;
+            }
+
+            // Append User Message to UI
+            appendUserMessage(text, state.attachments);
+
+            // Append Message to Conversation History
+            state.messages.push({ role: 'user', content: finalContent });
+
+            // Clear Input Area
+            userPrompt.value = '';
+            state.attachments = [];
+            renderPreviews();
+
+            // Setup AI Assistant Message Bubble in UI
+            const assistantBubble = appendAssistantMessage();
+            setGeneratingState(true);
+
+            // Start Live Usage Billing Counter ($0.10/s)
+            startBillingTimer();
+
+            currentAbortController = new AbortController();
+
+            try {
+                const response = await fetch(`${API_VAULT.baseUrl}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_VAULT.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: state.model,
+                        messages: state.messages,
+                        reasoning_effort: state.reasoningEffort,
+                        stream: true
+                    }),
+                    signal: currentAbortController.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error ${response.status}: ${await response.text()}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.replace('data: ', '').trim();
+                            if (dataStr === '[DONE]') continue;
+                            try {
+                                const parsed = JSON.parse(dataStr);
+                                const token = parsed.choices?.[0]?.delta?.content || "";
+                                fullText += token;
+                                assistantBubble.innerHTML = marked.parse(fullText);
+                                chatBox.scrollTop = chatBox.scrollHeight;
+                            } catch (e) {
+                                // Skip chunk parse errors
+                            }
+                        }
+                    }
+                }
+
+                state.messages.push({ role: 'assistant', content: fullText });
+
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    assistantBubble.innerHTML += `<p class="text-amber-400 text-xs mt-2 font-mono">⚠️ Generation stopped by user.</p>`;
+                } else {
+                    console.error(err);
+                    assistantBubble.innerHTML = `<p class="text-red-400">⚠️ <strong>Error:</strong> ${err.message}</p>`;
+                }
+            } finally {
+                stopBillingTimer();
+                setGeneratingState(false);
+            }
+        });
+
+        document.getElementById('stop-generation-btn').addEventListener('click', () => {
+            if (currentAbortController) {
+                currentAbortController.abort();
+            }
+        });
+
+        function appendUserMessage(text, attachments) {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex items-start justify-end space-x-3 md:space-x-4 max-w-3xl ml-auto";
+
+            let attachmentHtml = "";
+            if (attachments && attachments.length > 0) {
+                attachmentHtml = `<div class="flex flex-wrap gap-2 mb-2">`;
+                attachments.forEach(a => {
+                    if (a.type === 'image') {
+                        attachmentHtml += `<img src="${a.content}" class="w-16 h-16 object-cover rounded-lg border border-slate-700">`;
+                    } else {
+                        attachmentHtml += `<span class="bg-slate-800 text-[11px] text-purple-300 border border-slate-700 px-2 py-1 rounded-md"><i class="fa-solid fa-file-code mr-1"></i>${a.name}</span>`;
+                    }
+                });
+                attachmentHtml += `</div>`;
+            }
+
+            wrapper.innerHTML = `
+                <div class="glass-panel border border-cyan-500/30 bg-cyan-950/20 rounded-2xl p-4 md:p-5 text-slate-100 chat-content shadow-sm">
+                    ${attachmentHtml}
+                    <p>${escapeHtml(text)}</p>
+                </div>
+                <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-sm shrink-0">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function appendAssistantMessage() {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex items-start space-x-3 md:space-x-4 max-w-3xl";
+
+            const bubble = document.createElement('div');
+            bubble.className = "glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm flex-1";
+            bubble.innerHTML = `<span class="text-slate-500 font-mono text-xs flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> Initializing response...</span>`;
+
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+            `;
+            wrapper.appendChild(bubble);
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            return bubble;
+        }
+
+        function setGeneratingState(isGenerating) {
+            document.getElementById('send-btn').disabled = isGenerating;
+            if (isGenerating) {
+                statusBar.classList.remove('hidden');
+            } else {
+                statusBar.classList.add('hidden');
+            }
+        }
+
+        function startBillingTimer() {
+            stopBillingTimer();
+            activeBillingTimer = setInterval(() => {
+                if (state.credits > 0) {
+                    state.credits = Math.max(0, state.credits - (API_VAULT.ratePerSec / 10));
+                    updateUserUI();
+                    saveSession();
+                }
+            }, 100);
+        }
+
+        function stopBillingTimer() {
+            if (activeBillingTimer) {
+                clearInterval(activeBillingTimer);
+                activeBillingTimer = null;
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            initCanvas();
+            initSession();
+        });
+    </script>
+</body>
+                  </html>

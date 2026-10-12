@@ -47,6 +47,7 @@
             background-color: #030712;
             color: #f3f4f6;
             overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .code-font {
@@ -117,7 +118,7 @@
     <!-- Top Navigation Header -->
     <header class="relative z-20 h-16 glass-panel border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0 gap-3">
         <div class="flex items-center space-x-3 shrink-0">
-            <button id="toggle-sidebar-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all cursor-pointer">
+            <button id="toggle-sidebar-btn" type="button" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all cursor-pointer">
                 <i class="fa-solid fa-bars text-lg"></i>
             </button>
 
@@ -136,7 +137,7 @@
         </div>
 
         <!-- New Chat Header Button -->
-        <button id="new-chat-btn" class="hidden sm:flex bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-1.5 px-3.5 rounded-xl transition-all shadow-neon-glow items-center gap-2 text-xs shrink-0 cursor-pointer">
+        <button id="new-chat-btn" type="button" class="hidden sm:flex bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-1.5 px-3.5 rounded-xl transition-all shadow-neon-glow items-center gap-2 text-xs shrink-0 cursor-pointer">
             <i class="fa-solid fa-plus text-xs"></i> New Chat
         </button>
 
@@ -148,12 +149,12 @@
                 <span id="user-credits-display" class="font-mono text-xs font-bold text-emerald-400">$0.00</span>
             </div>
 
-            <button id="open-promo-btn" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 hover:from-purple-600/50 hover:to-pink-600/50 border border-purple-500/40 text-purple-300 text-xs font-medium px-3 py-1.5 rounded-full transition-all flex items-center space-x-1.5 shadow-purple-glow cursor-pointer">
+            <button id="open-promo-btn" type="button" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 hover:from-purple-600/50 hover:to-pink-600/50 border border-purple-500/40 text-purple-300 text-xs font-medium px-3 py-1.5 rounded-full transition-all flex items-center space-x-1.5 shadow-purple-glow cursor-pointer">
                 <i class="fa-solid fa-ticket text-pink-400"></i>
                 <span class="hidden md:inline">Redeem Coupon</span>
             </button>
 
-            <button id="auth-modal-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-2 cursor-pointer">
+            <button id="auth-modal-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-2 cursor-pointer">
                 <i class="fa-solid fa-circle-user text-cyan-400 text-sm" id="user-avatar-icon"></i>
                 <span id="user-name-display" class="max-w-[100px] truncate">Guest</span>
             </button>
@@ -172,14 +173,14 @@
                 <span class="text-xs font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <i class="fa-solid fa-sliders text-cyan-400"></i> Control Panel
                 </span>
-                <button id="close-sidebar-btn" class="md:hidden text-slate-400 hover:text-white p-1 ml-2 cursor-pointer">
+                <button id="close-sidebar-btn" type="button" class="md:hidden text-slate-400 hover:text-white p-1 ml-2 cursor-pointer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
             <div class="p-4 space-y-5 flex-1 overflow-y-auto">
                 <!-- Mobile New Chat Button -->
-                <button id="mobile-new-chat-btn" class="sm:hidden w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-2 px-3 rounded-xl transition-all shadow-neon-glow flex items-center justify-center gap-2 text-xs mb-3 cursor-pointer">
+                <button id="mobile-new-chat-btn" type="button" class="sm:hidden w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-2 px-3 rounded-xl transition-all shadow-neon-glow flex items-center justify-center gap-2 text-xs mb-3 cursor-pointer">
                     <i class="fa-solid fa-plus text-xs"></i> New Chat
                 </button>
 
@@ -245,7 +246,7 @@
                         <span class="flex items-center gap-2">
                             <i class="fa-solid fa-clock-history text-cyan-400"></i> Saved Chats
                         </span>
-                        <button id="clear-all-chats-btn" class="text-[10px] text-slate-500 hover:text-red-400 cursor-pointer">Clear All</button>
+                        <button id="clear-all-chats-btn" type="button" class="text-[10px] text-slate-500 hover:text-red-400 cursor-pointer">Clear All</button>
                     </label>
                     <div id="chat-history-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
                 </div>
@@ -301,7 +302,7 @@
                     <i class="fa-solid fa-spinner fa-spin text-cyan-300"></i>
                     <span class="font-mono">Model calculating response... ($0.10/s active)</span>
                 </div>
-                <button id="stop-generation-btn" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/50 text-[10px] uppercase font-mono px-2 py-0.5 rounded transition-all cursor-pointer">
+                <button id="stop-generation-btn" type="button" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/50 text-[10px] uppercase font-mono px-2 py-0.5 rounded transition-all cursor-pointer">
                     <i class="fa-solid fa-stop text-[8px] mr-1"></i> Stop
                 </button>
             </div>
@@ -342,7 +343,7 @@
     <!-- Promo Redemption Modal -->
     <div id="promo-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
         <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
-            <button id="close-promo-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
+            <button id="close-promo-modal" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
@@ -364,7 +365,7 @@
 
                 <div id="promo-msg" class="text-xs hidden p-3 rounded-xl"></div>
 
-                <button id="apply-promo-btn" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-purple-glow cursor-pointer">
+                <button id="apply-promo-btn" type="button" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-purple-glow cursor-pointer">
                     Redeem Credits
                 </button>
             </div>
@@ -374,7 +375,7 @@
     <!-- User Auth Login/Signup Modal -->
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
         <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
-            <button id="close-auth-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
+            <button id="close-auth-modal" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
@@ -551,7 +552,7 @@
                         <i class="fa-solid fa-message text-[10px] ${isActive ? 'text-cyan-400' : 'text-slate-500'}"></i>
                         <span class="truncate font-medium">${escapeHtml(chat.title || "New Conversation")}</span>
                     </div>
-                    <button class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-opacity" data-chat-id="${chat.id}">
+                    <button type="button" class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-opacity cursor-pointer" data-chat-id="${chat.id}">
                         <i class="fa-solid fa-trash text-[10px]"></i>
                     </button>
                 `;
@@ -739,7 +740,7 @@
                 });
             }
 
-            // Chat Form Submission
+            // Chat Form Submission (using standard event dispatch instead of requestSubmit)
             const chatForm = document.getElementById('chat-form');
             const userPrompt = document.getElementById('user-prompt');
 
@@ -747,7 +748,9 @@
                 userPrompt.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        if (chatForm) chatForm.requestSubmit();
+                        if (chatForm) {
+                            chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                        }
                     }
                 });
             }

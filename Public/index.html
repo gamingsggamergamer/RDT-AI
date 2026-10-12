@@ -1,835 +1,920 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Codex Relay AI - Enterprise Neural Gateway</title>
+    <title>RDT-AI — Cyber Workspace</title>
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    },
                     colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            900: '#312e81',
-                            dark: '#0f172a',
-                            card: '#1e293b',
-                            border: '#334155'
+                        cyber: {
+                            50: '#f0fdfa',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            900: '#134e4a',
+                            neon: '#00ffcc',
+                            purple: '#a855f7',
+                            pink: '#ec4899',
+                            dark: '#030712'
                         }
+                    },
+                    boxShadow: {
+                        'neon-glow': '0 0 20px rgba(0, 255, 204, 0.35)',
+                        'purple-glow': '0 0 20px rgba(168, 85, 247, 0.35)'
                     }
                 }
             }
         }
     </script>
+
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
-        @keyframes pulse-glow {
-            0%, 100% { box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
-            50% { box-shadow: 0 0 25px rgba(99, 102, 241, 0.8); }
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
         }
-        .glow-effect { animation: pulse-glow 3s infinite; }
+
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Glassmorphism Styles */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-panel-neon {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            box-shadow: 0 0 25px -5px rgba(0, 255, 204, 0.15);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(3, 7, 18, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 204, 0.4);
+        }
+
+        /* Markdown Styles */
+        .chat-content p { margin-bottom: 0.75rem; line-height: 1.6; }
+        .chat-content p:last-child { margin-bottom: 0; }
+        .chat-content pre {
+            background: #090d16;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.875rem;
+        }
+        .chat-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-size: 0.85em;
+            color: #00ffcc;
+        }
+        .chat-content pre code {
+            background: transparent;
+            padding: 0;
+            color: #e2e8f0;
+        }
+        .chat-content ul, .chat-content ol { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        .chat-content ul { list-style-type: disc; }
+        .chat-content ol { list-style-type: decimal; }
     </style>
 </head>
-<body class="h-full bg-slate-950 text-slate-100 flex flex-col overflow-hidden">
+<body class="h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
 
-    <script>
-        // Global State
-        const AppState = {
-            isLoggedIn: false,
-            userEmail: '',
-            balance: 10.00,
-            isPro: false,
-            apiKey: 'sk-JSHSJSBSNSJSB',
-            baseUrl: 'https://codex-relay.codes/v1',
-            selectedModel: 'gpt-6.1-sol',
-            reasoningEffort: 'medium',
-            activeTab: 'chat', // chat, models, deploy, settings
-            chats: [],
-            currentChatId: null,
-            isGenerating: false,
-            startTime: null
-        };
+    <!-- Interactive Canvas Particles Background -->
+    <canvas id="particle-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-20"></canvas>
 
-        // 21 Models Database
-        const MODELS_DATABASE = [
-            // OpenAI (9)
-            { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', provider: 'OpenAI', isPro: true, inPrice: 0.064, outPrice: 0.32, desc: 'Ultra-fast reasoning model with deep chain-of-thought.' },
-            { id: 'gpt-6-astra', name: 'GPT-6 Astra', provider: 'OpenAI', isPro: true, inPrice: 0.32, outPrice: 1.60, desc: 'Flagship multiversal architecture for complex code & math.' },
-            { id: 'gpt-6-sol', name: 'GPT-6 Sol', provider: 'OpenAI', isPro: false, inPrice: 0.064, outPrice: 0.32, desc: 'Standard high-performance neural assistant.' },
-            { id: 'gpt-6-luna', name: 'GPT-6 Luna', provider: 'OpenAI', isPro: false, inPrice: 0.0032, outPrice: 0.016, desc: 'Lightweight high-speed GPT-6 variant.' },
-            { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', provider: 'OpenAI', isPro: false, inPrice: 0.128, outPrice: 0.64, desc: 'Robust enterprise-grade reasoning engine.' },
-            { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', provider: 'OpenAI', isPro: false, inPrice: 0.064, outPrice: 0.384, desc: 'Balanced context and creative depth.' },
-            { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna', provider: 'OpenAI', isPro: false, inPrice: 0.0064, outPrice: 0.0384, desc: 'Cost-efficient rapid response model.' },
-            { id: 'gpt-5.5', name: 'GPT-5.5 Standard', provider: 'OpenAI', isPro: false, inPrice: 0.16, outPrice: 0.96, desc: 'Reliable workhorse for general tasks.' },
-            { id: 'codex-auto-review', name: 'Codex Auto Review', provider: 'OpenAI', isPro: false, inPrice: 0.0064, outPrice: 0.0384, desc: 'Specialized code review & refactoring agent.' },
+    <!-- Top Navigation Header -->
+    <header class="relative z-20 h-16 glass-panel border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <button id="toggle-sidebar-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
 
-            // Google Gemini (7)
-            { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', provider: 'Google', isPro: false, inPrice: 0.075, outPrice: 0.375, desc: 'Ultra-low latency multimodal flash model.' },
-            { id: 'gemini-3.7-flash', name: 'Gemini 3.7 Flash', provider: 'Google', isPro: false, inPrice: 0.075, outPrice: 0.375, desc: 'High throughput intelligence.' },
-            { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', provider: 'Google', isPro: false, inPrice: 0.075, outPrice: 0.375, desc: 'Optimized for speed and long context.' },
-            { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', provider: 'Google', isPro: false, inPrice: 0.03, outPrice: 0.25, desc: 'Budget-friendly rapid inference.' },
-            { id: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro', provider: 'Google', isPro: false, inPrice: 0.20, outPrice: 1.20, desc: 'Advanced reasoning and analysis.' },
-            { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite', provider: 'Google', isPro: false, inPrice: 0.025, outPrice: 0.15, desc: 'Lightweight flash architecture.' },
-            { id: 'gemini-3-flash', name: 'Gemini 3 Flash', provider: 'Google', isPro: false, inPrice: 0.05, outPrice: 0.30, desc: 'Balanced Google flash model.' },
-
-            // xAI Grok (3)
-            { id: 'grok-4.7', name: 'Grok 4.7', provider: 'xAI', isPro: false, inPrice: 0.24, outPrice: 0.72, desc: 'Real-time web-aware intelligence with witty persona.' },
-            { id: 'grok-4.6', name: 'Grok 4.6', provider: 'xAI', isPro: false, inPrice: 0.24, outPrice: 0.72, desc: 'Enhanced coding & reasoning Grok variant.' },
-            { id: 'grok-4.5', name: 'Grok 4.5', provider: 'xAI', isPro: false, inPrice: 0.24, outPrice: 0.72, desc: 'Fast exploratory conversational model.' },
-
-            // Chinese Models / Z.ai (2)
-            { id: 'glm-5.3', name: 'GLM 5.3', provider: 'Chinese Models (Z.ai)', isPro: false, inPrice: 0.91, outPrice: 2.86, desc: 'Powerful multilingual reasoning model.' },
-            { id: 'glm-5.3-flash', name: 'GLM 5.3 Flash', provider: 'Chinese Models (Z.ai)', isPro: false, inPrice: 0.0975, outPrice: 0.325, desc: 'Lightning fast bilingual flash inference.' }
-        ];
-    </script>
-
-    <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-            <div class="text-center mb-6">
-                <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 mb-3 border border-indigo-500/30">
-                    <i class="fa-solid fa-brain text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-bold text-white">Welcome to Codex Relay</h2>
-                <p class="text-sm text-slate-400 mt-1">Access 21 elite AI models via <code class="text-indigo-400">codex-relay.codes</code></p>
-            </div>
-
-            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500"><i class="fa-solid fa-envelope"></i></span>
-                        <input type="email" id="loginEmail" required placeholder="developer@company.com" 
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-2">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-teal-400 to-purple-600 p-[1px] shadow-neon-glow">
+                    <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
+                        <i class="fa-solid fa-bolt text-cyan-400 text-base"></i>
                     </div>
                 </div>
-
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Password</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500"><i class="fa-solid fa-lock"></i></span>
-                        <input type="password" id="loginPassword" required placeholder="••••••••" 
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm">
-                    </div>
+                <div class="flex flex-col">
+                    <span class="font-extrabold text-lg tracking-wider bg-gradient-to-r from-cyan-400 via-teal-300 to-purple-400 bg-clip-text text-transparent">RDT-AI</span>
+                    <span class="text-[10px] text-slate-400 -mt-1 font-mono">v6.1 PRO WORKSPACE</span>
                 </div>
-
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Coupon Code (Optional)</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-indigo-400"><i class="fa-solid fa-ticket"></i></span>
-                        <input type="text" id="couponCode" placeholder="Enter WORK26 for $25 credit" value="WORK26"
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-indigo-500/50 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm font-mono">
-                    </div>
-                    <p class="text-xs text-indigo-400 mt-1"><i class="fa-solid fa-gift mr-1"></i> Use code <strong>WORK26</strong> for an instant $25.00 account credit!</p>
-                </div>
-
-                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2">
-                    <span>Initialize Session</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                </button>
-            </form>
-
-            <div class="mt-5 pt-4 border-t border-slate-800 text-center">
-                <p class="text-xs text-slate-500">Base URL: <code class="text-slate-400">https://codex-relay.codes/v1</code></p>
-                <p class="text-xs text-slate-500 mt-1">API Key Format: <code class="text-slate-400">sk-JSHSJSBSNSJSB</code></p>
             </div>
         </div>
-    </div>
 
-    <div id="proModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl w-full max-w-md p-6 shadow-2xl relative glow-effect">
-            <button onclick="closeProModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-            
-            <div class="text-center mb-6">
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-indigo-600 text-white mb-3 shadow-lg shadow-amber-500/20">
-                    <i class="fa-solid fa-crown text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-bold text-white">Activate RDT-AI Pro</h2>
-                <p class="text-sm text-slate-300 mt-1">Unlock <span class="text-amber-400 font-semibold">GPT-6.1 Sol</span> & <span class="text-amber-400 font-semibold">GPT-6 Astra</span> with 3 Days Free Trial!</p>
+        <!-- Header Actions: Balance, Promo, Auth -->
+        <div class="flex items-center space-x-2 md:space-x-4">
+            <!-- Live Credits Pill -->
+            <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 rounded-full px-3.5 py-1.5 shadow-inner">
+                <i class="fa-solid fa-wallet text-cyan-400 text-xs"></i>
+                <span class="text-xs text-slate-400">Balance:</span>
+                <span id="user-credits-display" class="font-mono text-xs font-bold text-emerald-400">$0.00</span>
             </div>
 
-            <form onsubmit="handleProActivation(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Cardholder Name</label>
-                    <input type="text" required placeholder="Alex Turner" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm">
+            <!-- Promo Button -->
+            <button id="open-promo-btn" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 hover:from-purple-600/50 hover:to-pink-600/50 border border-purple-500/40 text-purple-300 text-xs font-medium px-3 py-1.5 rounded-full transition-all flex items-center space-x-1.5 shadow-purple-glow">
+                <i class="fa-solid fa-ticket text-pink-400"></i>
+                <span class="hidden md:inline">Redeem Coupon</span>
+            </button>
+
+            <!-- User Auth Indicator / Button -->
+            <button id="auth-modal-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-2">
+                <i class="fa-solid fa-circle-user text-cyan-400 text-sm" id="user-avatar-icon"></i>
+                <span id="user-name-display" class="max-w-[100px] truncate">Guest</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="relative z-10 flex-1 flex overflow-hidden">
+
+        <!-- Mobile Drawer Backdrop Overlay (No Blur) -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/70 z-30 hidden transition-opacity"></div>
+
+        <!-- Left Sidebar Options & Config Panel -->
+        <aside id="sidebar-panel" class="fixed md:static inset-y-0 left-0 z-40 w-80 glass-panel border-r border-slate-800/80 transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
+            <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i> Control Panel
+                </span>
+                <button id="close-sidebar-btn" class="md:hidden text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-5 flex-1 overflow-y-auto">
+                <!-- AI Model Selector Dropdown -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-microchip text-cyan-400"></i> Active Model
+                    </label>
+                    <div class="relative">
+                        <select id="model-select" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/80 transition-all appearance-none cursor-pointer code-font">
+                            <optgroup label="OpenAI (9 Models)">
+                                <option value="gpt-6.1-sol" selected>gpt-6.1-sol ($0.064/1M)</option>
+                                <option value="gpt-6-astra">gpt-6-astra ($0.32/1M)</option>
+                                <option value="gpt-6-sol">gpt-6-sol ($0.064/1M)</option>
+                                <option value="gpt-6-luna">gpt-6-luna ($0.0032/1M)</option>
+                                <option value="gpt-5.6-sol">gpt-5.6-sol ($0.128/1M)</option>
+                                <option value="gpt-5.6-terra">gpt-5.6-terra ($0.064/1M)</option>
+                                <option value="gpt-5.6-luna">gpt-5.6-luna ($0.0064/1M)</option>
+                                <option value="gpt-5.5">gpt-5.5 ($0.16/1M)</option>
+                                <option value="codex-auto-review">codex-auto-review ($0.0064/1M)</option>
+                            </optgroup>
+                            <optgroup label="Google Gemini (7 Models)">
+                                <option value="gemini-3.8-flash">gemini-3.8-flash ($0.075/1M)</option>
+                                <option value="gemini-3.7-flash">gemini-3.7-flash ($0.075/1M)</option>
+                                <option value="gemini-3.6-flash">gemini-3.6-flash ($0.075/1M)</option>
+                                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite ($0.03/1M)</option>
+                                <option value="gemini-3.1-pro">gemini-3.1-pro ($0.20/1M)</option>
+                                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite ($0.025/1M)</option>
+                                <option value="gemini-3-flash">gemini-3-flash ($0.05/1M)</option>
+                            </optgroup>
+                            <optgroup label="xAI Grok (3 Models)">
+                                <option value="grok-4.7">grok-4.7 ($0.24/1M)</option>
+                                <option value="grok-4.6">grok-4.6 ($0.24/1M)</option>
+                                <option value="grok-4.5">grok-4.5 ($0.24/1M)</option>
+                            </optgroup>
+                            <optgroup label="Z.ai Chinese (2 Models)">
+                                <option value="glm-5.3">glm-5.3 ($0.91/1M)</option>
+                                <option value="glm-5.3-flash">glm-5.3-flash ($0.0975/1M)</option>
+                            </optgroup>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Debit / Credit Card Number</label>
-                    <div class="relative">
-                        <input type="text" required placeholder="4242 •••• •••• 4242" maxlength="19" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm font-mono">
-                        <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 space-x-1">
-                            <i class="fa-brands fa-cc-visa text-lg"></i>
-                            <i class="fa-brands fa-cc-mastercard text-lg"></i>
+                <!-- Model Reasoning Effort Control -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-brain text-purple-400"></i> Reasoning Effort
                         </span>
+                        <span id="effort-value-badge" class="text-[10px] font-mono text-cyan-400 bg-cyan-950 border border-cyan-800 px-2 py-0.5 rounded-md uppercase">HIGH</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                        <button type="button" data-effort="low" class="effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white">Low</button>
+                        <button type="button" data-effort="medium" class="effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white">Medium</button>
+                        <button type="button" data-effort="high" class="effort-btn text-xs py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 text-black font-bold shadow-sm">High</button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Expiry Date</label>
-                        <input type="text" required placeholder="MM/YY" maxlength="5" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm font-mono">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">CVC / CVV</label>
-                        <input type="password" required placeholder="123" maxlength="4" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm font-mono">
-                    </div>
-                </div>
-
-                <div class="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl text-xs text-indigo-300 flex items-start space-x-2">
-                    <i class="fa-solid fa-shield-halved mt-0.5 text-indigo-400"></i>
-                    <p><strong>Note:</strong> It won't charge any money, from your account. Only debit card or credit card can be used for verification.</p>
-                </div>
-
-                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center space-x-2">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Activate 3-Day Free Trial</span>
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <div class="flex h-full w-full overflow-hidden">
-        
-        <!-- Sidebar Navigation -->
-        <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between hidden md:flex">
-            <div>
-                <!-- Brand Header -->
-                <div class="p-4 border-b border-slate-800 flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
-                        <i class="fa-solid fa-microchip text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-bold text-white text-sm tracking-wide">Codex Relay AI</h1>
-                        <span class="text-xs text-emerald-400 flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1.5"></span>Connected</span>
-                    </div>
-                </div>
-
-                <!-- Navigation Tabs -->
-                <nav class="p-3 space-y-1">
-                    <button onclick="switchTab('chat')" id="nav-chat" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
-                        <i class="fa-solid fa-comments w-5"></i>
-                        <span>Neural Chat</span>
-                    </button>
-                    <button onclick="switchTab('models')" id="nav-models" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
-                        <i class="fa-solid fa-layer-group w-5"></i>
-                        <span>Models & Pricing (21)</span>
-                    </button>
-                    <button onclick="switchTab('deploy')" id="nav-deploy" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
-                        <i class="fa-solid fa-server w-5"></i>
-                        <span>Render / GitHub Deploy</span>
-                    </button>
-                    <button onclick="switchTab('settings')" id="nav-settings" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
-                        <i class="fa-solid fa-gear w-5"></i>
-                        <span>API Configuration</span>
-                    </button>
-                </nav>
-
-                <!-- New Chat Button -->
-                <div class="px-3 mt-2">
-                    <button onclick="startNewChat()" class="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white border border-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-all">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>New Conversation</span>
+                <!-- Clear Chat Action -->
+                <div class="pt-2">
+                    <button id="clear-chat-btn" class="w-full bg-slate-900 hover:bg-red-950/40 text-slate-300 hover:text-red-300 border border-slate-800 hover:border-red-800/50 rounded-xl py-2.5 px-3 text-xs font-semibold transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can text-xs"></i> Clear Conversation
                     </button>
                 </div>
             </div>
 
-            <!-- User Balance & Profile Widget -->
-            <div class="p-4 border-t border-slate-800 bg-slate-950/40">
-                <div class="flex items-center justify-between mb-3">
-                    <div>
-                        <p class="text-xs text-slate-400">Account Balance</p>
-                        <p id="sidebarBalance" class="text-lg font-bold text-emerald-400 font-mono">$35.00</p>
-                    </div>
-                    <button onclick="openProModal()" id="proBadgeBtn" class="px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold rounded-lg hover:bg-amber-500/20 transition-all flex items-center space-x-1">
-                        <i class="fa-solid fa-crown text-xs"></i>
-                        <span id="proStatusText">Pro Trial</span>
-                    </button>
+            <!-- Footer Stats -->
+            <div class="p-4 border-t border-slate-800/80 bg-slate-950/50 text-[11px] text-slate-500 space-y-1">
+                <div class="flex justify-between">
+                    <span>Usage Rate:</span>
+                    <span class="text-slate-300 font-mono">$0.10 / sec</span>
                 </div>
-                <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                    <div class="flex items-center space-x-2 overflow-hidden">
-                        <div class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300" id="userAvatar">U</div>
-                        <span id="userEmailDisplay" class="text-xs text-slate-300 truncate">user@codex.ai</span>
-                    </div>
-                    <button onclick="logout()" class="text-slate-500 hover:text-rose-400 text-xs transition-colors" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                <div class="flex justify-between">
+                    <span>Endpoint Status:</span>
+                    <span class="text-emerald-400 flex items-center gap-1 font-mono"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> Online</span>
                 </div>
             </div>
         </aside>
 
-        <!-- Main Content Canvas -->
-        <main class="flex-1 flex flex-col h-full bg-slate-950 overflow-hidden relative">
+        <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950/40">
 
-            <!-- Top Header Bar -->
-            <header class="h-16 border-b border-slate-800 bg-slate-900/60 backdrop-blur-md flex items-center justify-between px-4 lg:px-6 z-10">
-                <div class="flex items-center space-x-4">
-                    <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white"><i class="fa-solid fa-bars text-lg"></i></button>
-                    <!-- Model Selector Dropdown -->
-                    <div class="flex items-center space-x-2">
-                        <label class="text-xs font-semibold text-slate-400 hidden sm:inline">Model:</label>
-                        <select id="modelSelector" onchange="changeModel(this.value)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:border-indigo-500">
-                            <!-- Populated dynamically -->
-                        </select>
+            <!-- Chat Output Scroll View -->
+            <div id="chat-box" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                <!-- Default AI Welcome Message -->
+                <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                        <i class="fa-solid fa-robot"></i>
                     </div>
-
-                    <!-- Effort Selector -->
-                    <div class="hidden sm:flex items-center space-x-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5">
-                        <i class="fa-solid fa-sliders text-indigo-400 text-xs"></i>
-                        <label class="text-xs font-semibold text-slate-400">Effort:</label>
-                        <select id="effortSelector" onchange="changeEffort(this.value)" class="bg-transparent text-xs font-medium text-white focus:outline-none">
-                            <option value="low">Low (Fast)</option>
-                            <option value="medium" selected>Medium (Balanced)</option>
-                            <option value="high">High (Deep)</option>
-                            <option value="maximum">Maximum (Reasoning)</option>
-                        </select>
+                    <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
+                        <p class="font-semibold text-cyan-300 mb-1">Your workflow is ready</p>
+                        <p>Welcome! Your workspace is fully ready, send me a message whenever your ready.</p>
+                        <p class="text-xs text-slate-400 mt-2 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-cyan-400"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">Find Code</code> find codes from our community!
+                        </p>
                     </div>
                 </div>
+            </div>
 
-                <div class="flex items-center space-x-3">
-                    <div class="hidden lg:flex items-center space-x-2 px-3 py-1 bg-slate-900 border border-slate-800 rounded-xl text-xs font-mono text-slate-300">
-                        <span class="text-indigo-400">Endpoint:</span>
-                        <span class="text-slate-400">https://codex-relay.codes/v1</span>
-                    </div>
-                    <div class="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold rounded-xl flex items-center space-x-1.5">
-                        <i class="fa-solid fa-bolt text-xs"></i>
-                        <span>$0.10/s rate</span>
-                    </div>
+            <!-- Active File Previews Container -->
+            <div id="attachment-preview-bar" class="hidden px-4 md:px-6 py-2 bg-slate-900/80 border-t border-slate-800/80 flex items-center gap-3 overflow-x-auto">
+                <span class="text-xs text-slate-400 font-semibold shrink-0">Attachments:</span>
+                <div id="preview-list" class="flex items-center gap-2"></div>
+            </div>
+
+            <!-- Streaming / Computing Live Status Indicator -->
+            <div id="status-bar" class="hidden px-6 py-1.5 bg-cyan-950/30 border-t border-cyan-800/30 text-xs text-cyan-400 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-spinner fa-spin text-cyan-300"></i>
+                    <span id="status-text font-mono">Model calculating response... ($0.10/s active)</span>
                 </div>
-            </header>
+                <button id="stop-generation-btn" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/50 text-[10px] uppercase font-mono px-2 py-0.5 rounded transition-all">
+                    <i class="fa-solid fa-stop text-[8px] mr-1"></i> Stop
+                </button>
+            </div>
 
-            <div class="flex-1 overflow-hidden relative">
+            <!-- Chat Prompt Input Area (No Bottom Text) -->
+            <div class="p-4 md:p-6 bg-slate-950/80 border-t border-slate-800/80">
+                <form id="chat-form" class="max-w-4xl mx-auto flex flex-col space-y-3">
+                    <div class="relative glass-panel-neon rounded-2xl p-2 transition-all">
+                        <textarea id="user-prompt" rows="2" placeholder="Ask anything, attach code files, or paste images..." class="w-full bg-transparent text-slate-100 placeholder-slate-500 px-3 py-2 focus:outline-none resize-none text-sm leading-relaxed"></textarea>
 
-                <!-- TAB 1: Neural Chat Interface -->
-                <div id="tab-chat" class="absolute inset-0 flex flex-col justify-between">
-                    <!-- Chat Messages Scroll Area -->
-                    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6 custom-scrollbar">
-                        <!-- Welcome Hero -->
-                        <div id="welcomeHero" class="max-w-2xl mx-auto text-center py-12 px-4">
-                            <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-indigo-600/20">
-                                <i class="fa-solid fa-brain text-3xl"></i>
-                            </div>
-                            <h2 class="text-3xl font-extrabold text-white mb-2">Codex Relay Neural Assistant</h2>
-                            <p class="text-slate-400 text-sm mb-6">Connected to <code class="text-indigo-400 font-mono">https://codex-relay.codes/v1</code> with 21 high-performance models. Select your model above and start prompting.</p>
-                            
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                                <button onclick="sendQuickPrompt('Write a secure Node.js Express server using async/await')" class="p-3 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl text-xs text-slate-300 transition-all flex items-center space-x-3">
-                                    <i class="fa-solid fa-code text-indigo-400 text-base"></i>
-                                    <span>Write a secure Node.js server</span>
+                        <!-- Input Controls Toolbar -->
+                        <div class="flex items-center justify-between pt-2 px-2 border-t border-slate-800/50">
+                            <div class="flex items-center space-x-1">
+                                <!-- Multi-Image Upload Button -->
+                                <button type="button" id="upload-images-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all" title="Attach Images (Multi-select)">
+                                    <i class="fa-solid fa-image text-base"></i>
                                 </button>
-                                <button onclick="sendQuickPrompt('Explain quantum entanglement simply with bullet points')" class="p-3 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl text-xs text-slate-300 transition-all flex items-center space-x-3">
-                                    <i class="fa-solid fa-atom text-indigo-400 text-base"></i>
-                                    <span>Explain quantum entanglement</span>
+                                <input type="file" id="image-file-input" multiple accept="image/*" class="hidden">
+
+                                <!-- Multi-File Upload Button -->
+                                <button type="button" id="upload-files-btn" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all" title="Attach Code/Text Files (Multi-select)">
+                                    <i class="fa-solid fa-paperclip text-base"></i>
                                 </button>
-                                <button onclick="sendQuickPrompt('Debug this Python memory leak and optimize performance')" class="p-3 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl text-xs text-slate-300 transition-all flex items-center space-x-3">
-                                    <i class="fa-solid fa-bug text-indigo-400 text-base"></i>
-                                    <span>Debug Python memory leak</span>
-                                </button>
-                                <button onclick="sendQuickPrompt('Generate a Tailwind CSS dashboard layout with dark mode')" class="p-3 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl text-xs text-slate-300 transition-all flex items-center space-x-3">
-                                    <i class="fa-solid fa-palette text-indigo-400 text-base"></i>
-                                    <span>Tailwind CSS dashboard UI</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Chat Input Box -->
-                    <div class="p-4 lg:p-6 bg-slate-900/60 border-t border-slate-800 backdrop-blur-md">
-                        <div class="max-w-4xl mx-auto">
-                            <form onsubmit="handleSendMessage(event)" class="relative bg-slate-950 border border-slate-800 rounded-2xl p-3 focus-within:border-indigo-500 transition-all shadow-xl">
-                                <textarea id="chatInput" rows="2" placeholder="Message Codex Relay AI (Press Enter to send, Shift+Enter for new line)..." 
-                                    onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSendMessage(event); }"
-                                    class="w-full bg-transparent text-white placeholder-slate-600 text-sm focus:outline-none resize-none pr-12"></textarea>
-                                
-                                <div class="flex items-center justify-between pt-2 border-t border-slate-900 mt-2">
-                                    <div class="flex items-center space-x-3 text-slate-400 text-xs">
-                                        <button type="button" class="hover:text-indigo-400 transition-colors" title="Attach File"><i class="fa-solid fa-paperclip"></i></button>
-                                        <button type="button" class="hover:text-indigo-400 transition-colors" title="Web Search"><i class="fa-solid fa-globe"></i></button>
-                                        <span id="activeModelIndicator" class="text-indigo-400 font-mono text-[11px] bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/30">gpt-6.1-sol</span>
-                                    </div>
-                                    <button type="submit" id="sendBtn" class="w-9 h-9 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl flex items-center justify-center transition-all shadow-lg shadow-indigo-600/30">
-                                        <i class="fa-solid fa-paper-plane text-xs"></i>
-                                    </button>
-                                </div>
-                            </form>
-                            <div class="flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
-                                <span>Codex Relay v1 API Gateway</span>
-                                <span>Billed at $0.10/sec response time</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 2: Models & Pricing (21 Models) -->
-                <div id="tab-models" class="absolute inset-0 hidden overflow-y-auto p-4 lg:p-8 custom-scrollbar">
-                    <div class="max-w-5xl mx-auto">
-                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 pb-4 border-b border-slate-800 gap-4">
-                            <div>
-                                <h2 class="text-2xl font-bold text-white">Models & Pricing (21 Models)</h2>
-                                <p class="text-sm text-slate-400 mt-1">Prices per 1M tokens. Charged to your balance as you go via <code class="text-indigo-400">codex-relay.codes</code></p>
-                            </div>
-                            <div class="flex items-center space-x-3">
-                                <input type="text" id="modelSearch" oninput="filterModels(this.value)" placeholder="Search models..." 
-                                    class="px-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 w-60">
-                            </div>
-                        </div>
-
-                        <!-- Models Grid -->
-                        <div id="modelsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <!-- Populated dynamically -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 3: Render / GitHub Deployment Guide -->
-                <div id="tab-deploy" class="absolute inset-0 hidden overflow-y-auto p-4 lg:p-8 custom-scrollbar">
-                    <div class="max-w-4xl mx-auto space-y-6">
-                        <div>
-                            <h2 class="text-2xl font-bold text-white mb-2">GitHub & Render Deployment Guide</h2>
-                            <p class="text-sm text-slate-400">Deploy your Codex Relay chat interface and backend proxy easily to Render using GitHub.</p>
-                        </div>
-
-                        <!-- Step 1 -->
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                            <div class="flex items-center space-x-3 mb-4">
-                                <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-sm">1</div>
-                                <h3 class="text-lg font-bold text-white">Create GitHub Repository</h3>
-                            </div>
-                            <p class="text-sm text-slate-300 mb-3">Push your project files (including <code class="text-indigo-400">index.html</code> and <code class="text-indigo-400">server.js</code>) to a public or private GitHub repository.</p>
-                            <pre class="bg-slate-950 p-4 rounded-xl text-xs font-mono text-indigo-300 overflow-x-auto border border-slate-800">
-git init
-git add .
-git commit -m "Initial Codex Relay AI commit"
-git branch -M main
-git remote add origin https://github.com/yourusername/codex-relay-chat.git
-git push -u origin main</pre>
-                        </div>
-
-                        <!-- Step 2 -->
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                            <div class="flex items-center space-x-3 mb-4">
-                                <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-sm">2</div>
-                                <h3 class="text-lg font-bold text-white">Configure Node.js Server (`server.js`)</h3>
-                            </div>
-                            <p class="text-sm text-slate-300 mb-3">Render will run your Node.js application to proxy requests to <code class="text-indigo-400">https://codex-relay.codes/v1</code> securely.</p>
-                            <pre class="bg-slate-950 p-4 rounded-xl text-xs font-mono text-indigo-300 overflow-x-auto border border-slate-800">
-const express = require('express');
-const cors = require('cors');
-const fetch = require('node-fetch');
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-app.use(express.static('public'));
-
-app.post('/v1/chat/completions', async (req, res) => {
-    try {
-        const response = await fetch('https://codex-relay.codes/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': req.headers.authorization || 'Bearer sk-JSHSJSBSNSJSB'
-            },
-            body: JSON.stringify(req.body)
-        });
-        const data = await response.json();
-        res.json(data);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Codex Relay server running on port ${PORT}`));</pre>
-                        </div>
-
-                        <!-- Step 3 -->
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                            <div class="flex items-center space-x-3 mb-4">
-                                <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-sm">3</div>
-                                <h3 class="text-lg font-bold text-white">Deploy on Render</h3>
-                            </div>
-                            <ul class="list-disc list-inside text-sm text-slate-300 space-y-2">
-                                <li>Log in to <a href="https://render.com" target="_blank" class="text-indigo-400 underline">Render Dashboard</a>.</li>
-                                <li>Click <strong>New +</strong> and select <strong>Web Service</strong>.</li>
-                                <li>Connect your GitHub repository.</li>
-                                <li>Set Build Command: <code class="bg-slate-950 px-2 py-1 rounded text-indigo-300 font-mono text-xs">npm install</code></li>
-                                <li>Set Start Command: <code class="bg-slate-950 px-2 py-1 rounded text-indigo-300 font-mono text-xs">node server.js</code></li>
-                                <li>Click <strong>Create Web Service</strong>!</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 4: API Configuration & Settings -->
-                <div id="tab-settings" class="absolute inset-0 hidden overflow-y-auto p-4 lg:p-8 custom-scrollbar">
-                    <div class="max-w-2xl mx-auto space-y-6">
-                        <div>
-                            <h2 class="text-2xl font-bold text-white mb-2">API Configuration</h2>
-                            <p class="text-sm text-slate-400">Manage your connection settings to Codex Relay gateway.</p>
-                        </div>
-
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Base URL</label>
-                                <input type="text" id="settingsBaseUrl" value="https://codex-relay.codes/v1" 
-                                    class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-indigo-500">
+                                <input type="file" id="doc-file-input" multiple accept=".txt,.js,.py,.html,.css,.json,.md,.cpp,.c,.cs,.java" class="hidden">
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">API Key</label>
-                                <input type="text" id="settingsApiKey" value="sk-JSHSJSBSNSJSB" 
-                                    class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-indigo-500">
-                                <p class="text-xs text-slate-500 mt-1">Format starts with <code class="text-indigo-400">sk-</code></p>
-                            </div>
-
-                            <button onclick="saveSettings()" class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs shadow-lg shadow-indigo-600/30 transition-all">
-                                Save Settings
+                            <button type="submit" id="send-btn" class="bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold px-5 py-2 rounded-xl transition-all shadow-neon-glow flex items-center space-x-2 disabled:opacity-50">
+                                <span>Send</span>
+                                <i class="fa-solid fa-paper-plane text-sm"></i>
                             </button>
                         </div>
                     </div>
-                </div>
-
+                </form>
             </div>
         </main>
     </div>
 
+    <!-- Promo Redemption Modal -->
+    <div id="promo-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
+            <button id="close-promo-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-500/40 flex items-center justify-center text-purple-400 text-xl">
+                    <i class="fa-solid fa-ticket"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">Redeem Coupon</h3>
+                    <p class="text-xs text-slate-400">Claim your $25 credit bonus</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Coupon Code</label>
+                    <input type="text" id="promo-input" placeholder="Enter coupon code" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 uppercase font-mono tracking-widest focus:outline-none focus:border-purple-500">
+                </div>
+
+                <div id="promo-msg" class="text-xs hidden p-3 rounded-xl"></div>
+
+                <button id="apply-promo-btn" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-purple-glow">
+                    Redeem $25 Credit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Auth Login/Signup Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
+            <button id="close-auth-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-cyan-950 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-xl">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white" id="auth-title">User Sign In</h3>
+                    <p class="text-xs text-slate-400">Save conversation state & usage history</p>
+                </div>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Username</label>
+                    <input type="text" id="auth-username" required placeholder="Enter username" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-300 font-semibold mb-1 block">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-2.5 rounded-xl transition-all shadow-neon-glow">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-4 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <button id="toggle-auth-mode-btn" class="text-cyan-400 font-semibold hover:underline ml-1">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Internal Config Store (Mock API JSON Vault) -->
+    <script id="vault-config" type="application/json">
+        {
+            "provider": "relay",
+            "baseUrl": "https://codex-relay.codes/v1",
+            "apiKey": "sk-xTWLoQfCNDbY6FQaxqjjBq2eK5UiPaIoP7bbpQWFhAmNBNgh",
+            "ratePerSec": 0.10
+        }
+    </script>
+
+    <!-- Application Script Logic -->
     <script>
-        // Initialize UI on load
-        window.addEventListener('DOMContentLoaded', () => {
-            populateModelSelectors();
-            renderModelsGrid();
+        // System Configuration Vault
+        const API_VAULT = JSON.parse(document.getElementById('vault-config').textContent);
+
+        // Persistent App State
+        let state = {
+            user: null,
+            credits: 0.00,
+            redeemedCoupons: [],
+            reasoningEffort: "high",
+            model: "gpt-6.1-sol",
+            messages: [],
+            attachments: []
+        };
+
+        // Active AbortController for Stopping Requests
+        let currentAbortController = null;
+        let activeBillingTimer = null;
+
+        // Load Persisted User Session
+        function initSession() {
+            const savedState = localStorage.getItem('rdt_ai_session');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    state.user = parsed.user || null;
+                    state.credits = parsed.credits || 0.00;
+                    state.redeemedCoupons = parsed.redeemedCoupons || [];
+                } catch (e) {
+                    console.error("Session load error", e);
+                }
+            }
+            updateUserUI();
+        }
+
+        function saveSession() {
+            localStorage.setItem('rdt_ai_session', JSON.stringify({
+                user: state.user,
+                credits: state.credits,
+                redeemedCoupons: state.redeemedCoupons
+            }));
+        }
+
+        function updateUserUI() {
+            const nameDisplay = document.getElementById('user-name-display');
+            const creditDisplay = document.getElementById('user-credits-display');
+            const avatarIcon = document.getElementById('user-avatar-icon');
+
+            if (state.user) {
+                nameDisplay.textContent = state.user;
+                avatarIcon.className = "fa-solid fa-circle-user text-emerald-400 text-sm";
+            } else {
+                nameDisplay.textContent = "Guest";
+                avatarIcon.className = "fa-solid fa-circle-user text-cyan-400 text-sm";
+            }
+
+            creditDisplay.textContent = `$${state.credits.toFixed(2)}`;
+        }
+
+        // Particle Canvas Animation
+        function initCanvas() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const particles = Array.from({ length: 45 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                size: Math.random() * 2 + 1
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = '#00ffcc';
+                ctx.strokeStyle = 'rgba(0, 255, 204, 0.08)';
+
+                particles.forEach((p, i) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                        if (dist < 120) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    }
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // Sidebar Actions
+        const sidebar = document.getElementById('sidebar-panel');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
+        function toggleSidebar(open) {
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => toggleSidebar(true));
+        document.getElementById('close-sidebar-btn').addEventListener('click', () => toggleSidebar(false));
+        sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+        // Reasoning Effort Switcher
+        document.querySelectorAll('.effort-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.effort-btn').forEach(b => {
+                    b.className = "effort-btn text-xs py-1.5 rounded-lg text-slate-400 font-medium transition-all hover:text-white";
+                });
+                const selected = e.target.getAttribute('data-effort');
+                state.reasoningEffort = selected;
+                e.target.className = "effort-btn text-xs py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 text-black font-bold shadow-sm";
+                document.getElementById('effort-value-badge').textContent = selected.toUpperCase();
+            });
         });
 
-        // Populate Model Selectors
-        function populateModelSelectors() {
-            const selector = document.getElementById('modelSelector');
-            selector.innerHTML = '';
+        // Model Selector
+        document.getElementById('model-select').addEventListener('change', (e) => {
+            state.model = e.target.value;
+        });
 
-            // Group by provider
-            const providers = ['OpenAI', 'Google', 'xAI', 'Chinese Models (Z.ai)'];
-            providers.forEach(prov => {
-                const optgroup = document.createElement('optgroup');
-                optgroup.label = prov;
-                
-                MODELS_DATABASE.filter(m => m.provider === prov).forEach(model => {
-                    const option = document.createElement('option');
-                    option.value = model.id;
-                    option.textContent = `${model.name}${model.isPro ? ' (Pro)' : ''}`;
-                    if (model.id === AppState.selectedModel) option.selected = true;
-                    optgroup.appendChild(option);
-                });
-                selector.appendChild(optgroup);
-            });
-        }
-
-        // Render Models Grid on Models Tab
-        function renderModelsGrid(filter = '') {
-            const grid = document.getElementById('modelsGrid');
-            grid.innerHTML = '';
-
-            const filtered = MODELS_DATABASE.filter(m => 
-                m.name.toLowerCase().includes(filter.toLowerCase()) || 
-                m.provider.toLowerCase().includes(filter.toLowerCase()) ||
-                m.id.toLowerCase().includes(filter.toLowerCase())
-            );
-
-            filtered.forEach(model => {
-                const card = document.createElement('div');
-                card.className = `bg-slate-900 border ${model.isPro ? 'border-amber-500/40' : 'border-slate-800'} rounded-2xl p-5 flex flex-col justify-between hover:border-indigo-500/50 transition-all`;
-                card.innerHTML = `
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${model.provider === 'OpenAI' ? 'bg-emerald-500/10 text-emerald-400' : model.provider === 'Google' ? 'bg-blue-500/10 text-blue-400' : model.provider === 'xAI' ? 'bg-purple-500/10 text-purple-400' : 'bg-amber-500/10 text-amber-400'}">${model.provider}</span>
-                            ${model.isPro ? '<span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs font-bold rounded-md flex items-center space-x-1"><i class="fa-solid fa-crown text-[10px]"></i><span>Pro</span></span>' : '<span class="text-xs text-slate-500 font-mono">Standard</span>'}
-                        </div>
-                        <h3 class="text-base font-bold text-white mb-1">${model.name}</h3>
-                        <p class="text-xs font-mono text-indigo-400 mb-2">${model.id}</p>
-                        <p class="text-xs text-slate-400 mb-4">${model.desc}</p>
+        // Clear Chat
+        document.getElementById('clear-chat-btn').addEventListener('click', () => {
+            state.messages = [];
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = `
+                <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                        <i class="fa-solid fa-robot"></i>
                     </div>
-                    <div>
-                        <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-950 p-2.5 rounded-xl mb-3 border border-slate-800/80">
-                            <div>
-                                <span class="text-slate-500 block">Input / 1M:</span>
-                                <span class="text-white font-mono font-semibold">$${model.inPrice}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-500 block">Output / 1M:</span>
-                                <span class="text-white font-mono font-semibold">$${model.outPrice}</span>
-                            </div>
-                        </div>
-                        <button onclick="selectAndChat('${model.id}')" class="w-full py-2 bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white rounded-xl text-xs font-semibold transition-all">
-                            Use Model
-                        </button>
+                    <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
+                        <p class="font-semibold text-cyan-300 mb-1">RDT-AI System Reset</p>
+                        <p>Conversation history has been cleared.</p>
                     </div>
-                `;
-                grid.appendChild(card);
-            });
-        }
+                </div>
+            `;
+        });
 
-        function filterModels(val) {
-            renderModelsGrid(val);
-        }
+        // Multi-File & Multi-Image Upload Logic
+        const imageFileInput = document.getElementById('image-file-input');
+        const docFileInput = document.getElementById('doc-file-input');
+        const previewBar = document.getElementById('attachment-preview-bar');
+        const previewList = document.getElementById('preview-list');
 
-        function selectAndChat(modelId) {
-            const model = MODELS_DATABASE.find(m => m.id === modelId);
-            if (model && model.isPro && !AppState.isPro) {
-                openProModal();
-                return;
-            }
-            AppState.selectedModel = modelId;
-            document.getElementById('modelSelector').value = modelId;
-            document.getElementById('activeModelIndicator').textContent = modelId;
-            switchTab('chat');
-        }
+        document.getElementById('upload-images-btn').addEventListener('click', () => imageFileInput.click());
+        document.getElementById('upload-files-btn').addEventListener('click', () => docFileInput.click());
 
-        // Handle Login with Coupon
-        function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('loginEmail').value;
-            const coupon = document.getElementById('couponCode').value.trim();
+        imageFileInput.addEventListener('change', (e) => handleFiles(e.target.files, 'image'));
+        docFileInput.addEventListener('change', (e) => handleFiles(e.target.files, 'document'));
 
-            AppState.userEmail = email;
-            AppState.isLoggedIn = true;
-
-            if (coupon.toUpperCase() === 'WORK26') {
-                AppState.balance = 35.00; // $10 base + $25 coupon
-            }
-
-            document.getElementById('userEmailDisplay').textContent = email;
-            document.getElementById('userAvatar').textContent = email.charAt(0).toUpperCase();
-            updateBalanceDisplay();
-
-            // Hide login modal
-            document.getElementById('loginModal').classList.add('hidden');
-        }
-
-        function logout() {
-            AppState.isLoggedIn = false;
-            document.getElementById('loginModal').classList.remove('hidden');
-        }
-
-        // Pro Modal & Activation
-        function openProModal() {
-            document.getElementById('proModal').classList.remove('hidden');
-        }
-
-        function closeProModal() {
-            document.getElementById('proModal').classList.add('hidden');
-        }
-
-        function handleProActivation(e) {
-            e.preventDefault();
-            AppState.isPro = true;
-            document.getElementById('proStatusText').textContent = 'Pro Active';
-            document.getElementById('proBadgeBtn').className = 'px-2.5 py-1 bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-bold rounded-lg flex items-center space-x-1';
-            closeProModal();
-            alertNotification('RDT-AI Pro activated successfully for 3 days! Enjoy GPT-6.1 Sol & GPT-6 Astra.');
-        }
-
-        // Tab Switching
-        function switchTab(tabName) {
-            AppState.activeTab = tabName;
-            ['chat', 'models', 'deploy', 'settings'].forEach(t => {
-                const el = document.getElementById(`tab-${t}`);
-                const nav = document.getElementById(`nav-${t}`);
-                if (t === tabName) {
-                    el.classList.remove('hidden');
-                    if (nav) nav.className = 'w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/20';
+        function handleFiles(files, type) {
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const item = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        type: type,
+                        content: e.target.result
+                    };
+                    state.attachments.push(item);
+                    renderPreviews();
+                };
+                if (type === 'image') {
+                    reader.readAsDataURL(file);
                 } else {
-                    el.classList.add('hidden');
-                    if (nav) nav.className = 'w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all';
+                    reader.readAsText(file);
                 }
             });
         }
 
-        function changeModel(val) {
-            const model = MODELS_DATABASE.find(m => m.id === val);
-            if (model && model.isPro && !AppState.isPro) {
-                document.getElementById('modelSelector').value = AppState.selectedModel; // revert
-                openProModal();
+        function renderPreviews() {
+            if (state.attachments.length === 0) {
+                previewBar.classList.add('hidden');
                 return;
             }
-            AppState.selectedModel = val;
-            document.getElementById('activeModelIndicator').textContent = val;
+            previewBar.classList.remove('hidden');
+            previewList.innerHTML = '';
+
+            state.attachments.forEach(att => {
+                const pill = document.createElement('div');
+                pill.className = "bg-slate-800 border border-slate-700 text-xs text-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-2 shrink-0";
+                
+                const iconClass = att.type === 'image' ? 'fa-image text-cyan-400' : 'fa-file-code text-purple-400';
+                pill.innerHTML = `
+                    <i class="fa-solid ${iconClass}"></i>
+                    <span class="max-w-[120px] truncate">${att.name}</span>
+                    <button type="button" onclick="removeAttachment(${att.id})" class="text-slate-400 hover:text-red-400 ml-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                previewList.appendChild(pill);
+            });
         }
 
-        function changeEffort(val) {
-            AppState.reasoningEffort = val;
-        }
+        window.removeAttachment = function(id) {
+            state.attachments = state.attachments.filter(a => a.id !== id);
+            renderPreviews();
+        };
 
-        function updateBalanceDisplay() {
-            document.getElementById('sidebarBalance').textContent = `$${AppState.balance.toFixed(2)}`;
-        }
+        // Promo Redemption Engine
+        const promoModal = document.getElementById('promo-modal');
+        const promoInput = document.getElementById('promo-input');
+        const promoMsg = document.getElementById('promo-msg');
 
-        // Chat & Streaming Simulation connecting to https://codex-relay.codes/v1
-        function sendQuickPrompt(promptText) {
-            document.getElementById('chatInput').value = promptText;
-            handleSendMessage();
-        }
+        document.getElementById('open-promo-btn').addEventListener('click', () => {
+            promoModal.classList.remove('hidden');
+            promoMsg.classList.add('hidden');
+            promoInput.value = '';
+        });
 
-        async function handleSendMessage(e) {
-            if (e) e.preventDefault();
-            const inputEl = document.getElementById('chatInput');
-            const message = inputEl.value.trim();
-            if (!message) return;
+        document.getElementById('close-promo-modal').addEventListener('click', () => {
+            promoModal.classList.add('hidden');
+        });
 
-            // Check if model is Pro
-            const model = MODELS_DATABASE.find(m => m.id === AppState.selectedModel);
-            if (model && model.isPro && !AppState.isPro) {
-                openProModal();
+        document.getElementById('apply-promo-btn').addEventListener('click', () => {
+            const code = promoInput.value.trim().toUpperCase();
+            if (code === 'TEAMWORK') {
+                if (state.redeemedCoupons.includes('TEAMWORK')) {
+                    promoMsg.className = "text-xs p-3 rounded-xl bg-amber-950/60 border border-amber-800 text-amber-300 block";
+                    promoMsg.textContent = "⚠️ Coupon 'TEAMWORK' has already been claimed on this session.";
+                } else {
+                    state.credits += 25.00;
+                    state.redeemedCoupons.push('TEAMWORK');
+                    saveSession();
+                    updateUserUI();
+                    promoMsg.className = "text-xs p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 block";
+                    promoMsg.textContent = "🎉 Coupon redeemed successfully! $25.00 has been added to your credits.";
+                }
+            } else {
+                promoMsg.className = "text-xs p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 block";
+                promoMsg.textContent = "❌ Invalid promo code. Please check the code and try again.";
+            }
+        });
+
+        // User Auth Modal Logic
+        const authModal = document.getElementById('auth-modal');
+        let isSignUpMode = false;
+
+        document.getElementById('auth-modal-btn').addEventListener('click', () => {
+            authModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-auth-modal').addEventListener('click', () => {
+            authModal.classList.add('hidden');
+        });
+
+        document.getElementById('toggle-auth-mode-btn').addEventListener('click', () => {
+            isSignUpMode = !isSignUpMode;
+            document.getElementById('auth-title').textContent = isSignUpMode ? "Create Account" : "User Sign In";
+            document.getElementById('auth-submit-btn').textContent = isSignUpMode ? "Sign Up" : "Sign In";
+            document.getElementById('auth-toggle-text').textContent = isSignUpMode ? "Already have an account?" : "Don't have an account?";
+            document.getElementById('toggle-auth-mode-btn').textContent = isSignUpMode ? "Sign In" : "Create Account";
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('auth-username').value.trim();
+            if (username) {
+                state.user = username;
+                saveSession();
+                updateUserUI();
+                authModal.classList.add('hidden');
+            }
+        });
+
+        // Chat Generation & API Streaming Engine
+        const chatForm = document.getElementById('chat-form');
+        const userPrompt = document.getElementById('user-prompt');
+        const chatBox = document.getElementById('chat-box');
+        const statusBar = document.getElementById('status-bar');
+
+        userPrompt.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.requestSubmit();
+            }
+        });
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // STRICT CREDIT CHECK: Block if credits are 0 or below
+            if (state.credits <= 0) {
+                alert("⚠️ Insufficient credits! Please redeem coupon 'TEAMWORK' to claim $25 in credits before chatting.");
+                promoModal.classList.remove('hidden');
                 return;
             }
 
-            inputEl.value = '';
+            const text = userPrompt.value.trim();
+            if (!text && state.attachments.length === 0) return;
 
-            // Hide welcome hero if first message
-            const hero = document.getElementById('welcomeHero');
-            if (hero) hero.remove();
+            // Construct payload content
+            let finalContent = text;
+            if (state.attachments.length > 0) {
+                const docContents = state.attachments
+                    .filter(a => a.type === 'document')
+                    .map(a => `\n\n--- Attachment: ${a.name} ---\n${a.content}`)
+                    .join('');
+                
+                finalContent += docContents;
+            }
 
-            const chatMessages = document.getElementById('chatMessages');
+            // Append User Message to UI
+            appendUserMessage(text, state.attachments);
 
-            // Append User Message
-            const userBubble = document.createElement('div');
-            userBubble.className = 'flex items-start space-x-3 max-w-3xl ml-auto justify-end';
-            userBubble.innerHTML = `
-                <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-3 text-sm shadow-md">
-                    <p class="whitespace-pre-wrap">${escapeHtml(message)}</p>
-                </div>
-                <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs shrink-0 border border-indigo-500/30">U</div>
-            `;
-            chatMessages.appendChild(userBubble);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // Append Message to Conversation History
+            state.messages.push({ role: 'user', content: finalContent });
 
-            // Append Assistant Loading Bubble
-            const aiBubbleId = 'ai-msg-' + Date.now();
-            const aiBubble = document.createElement('div');
-            aiBubble.id = aiBubbleId;
-            aiBubble.className = 'flex items-start space-x-3 max-w-3xl';
-            aiBubble.innerHTML = `
-                <div class="w-8 h-8 rounded-full bg-slate-800 text-indigo-400 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-700">
-                    <i class="fa-solid fa-brain"></i>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 text-slate-200 rounded-2xl rounded-tl-none px-4 py-3 text-sm shadow-md space-y-2 flex-1">
-                    <div class="flex items-center space-x-2 text-xs text-indigo-400 font-mono">
-                        <span class="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
-                        <span>Connecting to https://codex-relay.codes/v1 [Model: ${AppState.selectedModel}, Effort: ${AppState.reasoningEffort}]...</span>
-                    </div>
-                    <p class="typing-text text-slate-300">Thinking...</p>
-                </div>
-            `;
-            chatMessages.appendChild(aiBubble);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // Clear Input Area
+            userPrompt.value = '';
+            state.attachments = [];
+            renderPreviews();
 
-            const startTime = Date.now();
+            // Setup AI Assistant Message Bubble in UI
+            const assistantBubble = appendAssistantMessage();
+            setGeneratingState(true);
 
-            // Attempt live fetch to https://codex-relay.codes/v1/chat/completions with fallback simulation
+            // Start Live Usage Billing Counter ($0.10/s)
+            startBillingTimer();
+
+            currentAbortController = new AbortController();
+
             try {
-                const response = await fetch(`${AppState.baseUrl}/chat/completions`, {
+                const response = await fetch(`${API_VAULT.baseUrl}/chat/completions`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.apiKey}`
+                        'Authorization': `Bearer ${API_VAULT.apiKey}`
                     },
                     body: JSON.stringify({
-                        model: AppState.selectedModel,
-                        messages: [{ role: 'user', content: message }],
-                        reasoning_effort: AppState.reasoningEffort
-                    })
+                        model: state.model,
+                        messages: state.messages,
+                        reasoning_effort: state.reasoningEffort,
+                        stream: true
+                    }),
+                    signal: currentAbortController.signal
                 });
 
-                if (!response.ok) throw new Error('API network response error');
-                const data = await response.json();
-                const replyText = data.choices?.[0]?.message?.content || generateSimulatedResponse(message, AppState.selectedModel);
-                finishAiResponse(aiBubbleId, replyText, startTime);
+                if (!response.ok) {
+                    throw new Error(`API Error ${response.status}: ${await response.text()}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.replace('data: ', '').trim();
+                            if (dataStr === '[DONE]') continue;
+                            try {
+                                const parsed = JSON.parse(dataStr);
+                                const token = parsed.choices?.[0]?.delta?.content || "";
+                                fullText += token;
+                                assistantBubble.innerHTML = marked.parse(fullText);
+                                chatBox.scrollTop = chatBox.scrollHeight;
+                            } catch (e) {
+                                // Skip chunk parse errors
+                            }
+                        }
+                    }
+                }
+
+                state.messages.push({ role: 'assistant', content: fullText });
+
             } catch (err) {
-                // Graceful fallback to rich simulated AI response if CORS or offline
-                setTimeout(() => {
-                    const replyText = generateSimulatedResponse(message, AppState.selectedModel);
-                    finishAiResponse(aiBubbleId, replyText, startTime);
-                }, 1200);
+                if (err.name === 'AbortError') {
+                    assistantBubble.innerHTML += `<p class="text-amber-400 text-xs mt-2 font-mono">⚠️ Generation stopped by user.</p>`;
+                } else {
+                    console.error(err);
+                    assistantBubble.innerHTML = `<p class="text-red-400">⚠️ <strong>Error:</strong> ${err.message}</p>`;
+                }
+            } finally {
+                stopBillingTimer();
+                setGeneratingState(false);
+            }
+        });
+
+        document.getElementById('stop-generation-btn').addEventListener('click', () => {
+            if (currentAbortController) {
+                currentAbortController.abort();
+            }
+        });
+
+        function appendUserMessage(text, attachments) {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex items-start justify-end space-x-3 md:space-x-4 max-w-3xl ml-auto";
+
+            let attachmentHtml = "";
+            if (attachments && attachments.length > 0) {
+                attachmentHtml = `<div class="flex flex-wrap gap-2 mb-2">`;
+                attachments.forEach(a => {
+                    if (a.type === 'image') {
+                        attachmentHtml += `<img src="${a.content}" class="w-16 h-16 object-cover rounded-lg border border-slate-700">`;
+                    } else {
+                        attachmentHtml += `<span class="bg-slate-800 text-[11px] text-purple-300 border border-slate-700 px-2 py-1 rounded-md"><i class="fa-solid fa-file-code mr-1"></i>${a.name}</span>`;
+                    }
+                });
+                attachmentHtml += `</div>`;
+            }
+
+            wrapper.innerHTML = `
+                <div class="glass-panel border border-cyan-500/30 bg-cyan-950/20 rounded-2xl p-4 md:p-5 text-slate-100 chat-content shadow-sm">
+                    ${attachmentHtml}
+                    <p>${escapeHtml(text)}</p>
+                </div>
+                <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-sm shrink-0">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function appendAssistantMessage() {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex items-start space-x-3 md:space-x-4 max-w-3xl";
+
+            const bubble = document.createElement('div');
+            bubble.className = "glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm flex-1";
+            bubble.innerHTML = `<span class="text-slate-500 font-mono text-xs flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> Initializing response...</span>`;
+
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+            `;
+            wrapper.appendChild(bubble);
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            return bubble;
+        }
+
+        function setGeneratingState(isGenerating) {
+            document.getElementById('send-btn').disabled = isGenerating;
+            if (isGenerating) {
+                statusBar.classList.remove('hidden');
+            } else {
+                statusBar.classList.add('hidden');
             }
         }
 
-        function finishAiResponse(bubbleId, text, startTime) {
-            const bubble = document.getElementById(bubbleId);
-            if (!bubble) return;
-
-            const durationSec = (Date.now() - startTime) / 1000;
-            const cost = Math.max(0.01, durationSec * 0.10); // $0.10/s billing rate
-            AppState.balance = Math.max(0, AppState.balance - cost);
-            updateBalanceDisplay();
-
-            bubble.querySelector('.bg-slate-900').innerHTML = `
-                <div class="flex items-center justify-between text-xs text-slate-500 mb-1 border-b border-slate-800 pb-1 font-mono">
-                    <span class="text-indigo-400">${AppState.selectedModel}</span>
-                    <span>Cost: $${cost.toFixed(2)} (${durationSec.toFixed(1)}s)</span>
-                </div>
-                <div class="text-slate-200 text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</div>
-            `;
-            const chatMessages = document.getElementById('chatMessages');
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+        function startBillingTimer() {
+            stopBillingTimer();
+            activeBillingTimer = setInterval(() => {
+                if (state.credits > 0) {
+                    state.credits = Math.max(0, state.credits - (API_VAULT.ratePerSec / 10));
+                    updateUserUI();
+                    saveSession();
+                }
+            }, 100);
         }
 
-        function generateSimulatedResponse(prompt, model) {
-            return `I have processed your request using **${model}** via the Codex Relay gateway (` + AppState.baseUrl + `). Reasoning effort was set to **${AppState.reasoningEffort}**.\n\nHere is the engineered solution based on your prompt:\n\n\`\`\`javascript\n// Codex Relay AI Output\nasync function executeNeuralQuery() {\n    const response = await fetch('https://codex-relay.codes/v1/chat/completions', {\n        method: 'POST',\n        headers: {\n            'Authorization': 'Bearer sk-JSHSJSBSNSJSB',\n            'Content-Type': 'application/json'\n        },\n        body: JSON.stringify({ model: '${model}', prompt: ${JSON.stringify(prompt)} })\n    });\n    return await response.json();\n}\n\`\`\`\n\nAll systems are operating at peak efficiency. Let me know if you need any further refinements or deployment instructions for GitHub/Render!`;
+        function stopBillingTimer() {
+            if (activeBillingTimer) {
+                clearInterval(activeBillingTimer);
+                activeBillingTimer = null;
+            }
         }
 
-        function escapeHtml(text) {
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
         }
 
-        function startNewChat() {
-            const chatMessages = document.getElementById('chatMessages');
-            chatMessages.innerHTML = `
-                <div id="welcomeHero" class="max-w-2xl mx-auto text-center py-12 px-4">
-                    <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-indigo-600/20">
-                        <i class="fa-solid fa-brain text-3xl"></i>
-                    </div>
-                    <h2 class="text-3xl font-extrabold text-white mb-2">Codex Relay Neural Assistant</h2>
-                    <p class="text-slate-400 text-sm mb-6">Connected to <code class="text-indigo-400 font-mono">https://codex-relay.codes/v1</code> with 21 high-performance models.</p>
-                </div>
-            `;
-        }
-
-        function saveSettings() {
-            AppState.baseUrl = document.getElementById('settingsBaseUrl').value;
-            AppState.apiKey = document.getElementById('settingsApiKey').value;
-            alertNotification('API settings saved successfully!');
-        }
-
-        function alertNotification(msg) {
-            const div = document.createElement('div');
-            div.className = 'fixed bottom-5 right-5 bg-indigo-600 text-white px-4 py-3 rounded-xl shadow-2xl z-50 text-xs font-semibold flex items-center space-x-2 border border-indigo-400/30 animate-bounce';
-            div.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${msg}</span>`;
-            document.body.appendChild(div);
-            setTimeout(() => div.remove(), 3500);
-        }
-
-        function toggleMobileSidebar() {
-            const sidebar = document.querySelector('aside');
-            sidebar.classList.toggle('hidden');
-            sidebar.classList.toggle('fixed');
-            sidebar.classList.toggle('inset-y-0');
-            sidebar.classList.toggle('left-0');
-            sidebar.classList.toggle('z-40');
-        }
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            initCanvas();
+            initSession();
+        });
     </script>
 </body>
 </html>

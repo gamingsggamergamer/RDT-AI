@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RDT-AI — Cyber Workspace</title>
 
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -282,7 +282,7 @@
                         <p id="welcome-header" class="font-semibold text-cyan-300 mb-1">Hey, Guest select a model to started chatting.</p>
                         <p>Your workspace is fully operational. You can upload multiple images, inspect codebases, or utilize reasoning models with high precision.</p>
                         <p class="text-xs text-slate-400 mt-2 flex items-center gap-2">
-                            <i class="fa-solid fa-circle-info text-cyan-400"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">TEAMWORK</code> to claim $25 or <code class="text-purple-300 font-bold">$$$</code> for $10,000 in credits!
+                            <i class="fa-solid fa-circle-info text-cyan-400"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">TEAMWORK</code> ($25) or <code class="text-purple-300 font-bold">$$$</code> ($10,000) for credits!
                         </p>
                     </div>
                 </div>
@@ -407,8 +407,19 @@
         </div>
     </div>
 
+    <!-- Internal Config Vault -->
+    <script id="vault-config" type="application/json">
+        {
+            "baseUrl": "https://codex-relay.codes/v1",
+            "apiKey": "sk-xTWLoQfCNDbY6FQaxqjjBq2eK5UiPaIoP7bbpQWFhAmNBNgh",
+            "ratePerSec": 0.10
+        }
+    </script>
+
     <!-- Application Script Logic -->
     <script>
+        const API_VAULT = JSON.parse(document.getElementById('vault-config').textContent);
+
         let state = {
             user: null,
             credits: 0.00,
@@ -849,9 +860,12 @@
             currentAbortController = new AbortController();
 
             try {
-                const response = await fetch('/api/chat', {
+                const response = await fetch(`${API_VAULT.baseUrl}/chat/completions`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_VAULT.apiKey}`
+                    },
                     body: JSON.stringify({
                         model: state.model,
                         messages: currentChat ? currentChat.messages : [],
@@ -997,7 +1011,7 @@
                     return;
                 }
                 const elapsedSec = (Date.now() - billingStartTime) / 1000;
-                const cost = elapsedSec * 0.10;
+                const cost = elapsedSec * API_VAULT.ratePerSec;
                 state.credits = Math.max(0, initialCreditsAtStart - cost);
                 updateUserUI();
                 saveSession();
@@ -1018,9 +1032,12 @@
 
         async function generateAiTitle(chatId, firstPrompt) {
             try {
-                const response = await fetch('/api/chat', {
+                const response = await fetch(`${API_VAULT.baseUrl}/chat/completions`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_VAULT.apiKey}`
+                    },
                     body: JSON.stringify({
                         model: "gpt-6.1-sol",
                         messages: [

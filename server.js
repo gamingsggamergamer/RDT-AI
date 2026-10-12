@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const { Readable } = require('stream');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,7 +26,9 @@ app.post('/api/chat', async (req, res) => {
         }
 
         res.setHeader('Content-Type', response.headers.get('content-type') || 'text/event-stream');
-        response.body.pipe(res);
+        
+        // Convert the Web Stream to a Node.js stream so it pipes correctly
+        Readable.fromWeb(response.body).pipe(res);
     } catch (error) {
         console.error("Proxy error:", error);
         res.status(500).json({ error: error.message });

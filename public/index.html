@@ -119,14 +119,14 @@
     <header class="relative z-20 h-16 glass-panel border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0 gap-3">
         <div class="flex items-center space-x-3 shrink-0">
             <button type="button" onclick="toggleSidebar(true)" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all cursor-pointer">
-                <i class="fa-solid fa-bars text-lg"></i>
+                <i class="fa-solid fa-bars text-lg pointer-events-none"></i>
             </button>
 
             <!-- Brand Logo -->
             <div class="flex items-center space-x-2">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-teal-400 to-purple-600 p-[1px] shadow-neon-glow">
                     <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
-                        <i class="fa-solid fa-bolt text-cyan-400 text-base"></i>
+                        <i class="fa-solid fa-bolt text-cyan-400 text-base pointer-events-none"></i>
                     </div>
                 </div>
                 <div class="flex flex-col">
@@ -138,24 +138,24 @@
 
         <!-- New Chat Header Button -->
         <button type="button" onclick="startNewChat(true)" class="hidden sm:flex bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-1.5 px-3.5 rounded-xl transition-all shadow-neon-glow items-center gap-2 text-xs shrink-0 cursor-pointer">
-            <i class="fa-solid fa-plus text-xs"></i> New Chat
+            <i class="fa-solid fa-plus text-xs pointer-events-none"></i> New Chat
         </button>
 
         <!-- Header Actions -->
         <div class="flex items-center space-x-2 md:space-x-4">
             <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 rounded-full px-3.5 py-1.5 shadow-inner">
-                <i class="fa-solid fa-wallet text-cyan-400 text-xs"></i>
+                <i class="fa-solid fa-wallet text-cyan-400 text-xs pointer-events-none"></i>
                 <span class="text-xs text-slate-400">Balance:</span>
                 <span id="user-credits-display" class="font-mono text-xs font-bold text-emerald-400">$0.00</span>
             </div>
 
             <button type="button" onclick="openPromoModal()" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 hover:from-purple-600/50 hover:to-pink-600/50 border border-purple-500/40 text-purple-300 text-xs font-medium px-3 py-1.5 rounded-full transition-all flex items-center space-x-1.5 shadow-purple-glow cursor-pointer">
-                <i class="fa-solid fa-ticket text-pink-400"></i>
+                <i class="fa-solid fa-ticket text-pink-400 pointer-events-none"></i>
                 <span class="hidden md:inline">Redeem Coupon</span>
             </button>
 
             <button type="button" onclick="openAuthModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-2 cursor-pointer">
-                <i class="fa-solid fa-circle-user text-cyan-400 text-sm" id="user-avatar-icon"></i>
+                <i class="fa-solid fa-circle-user text-cyan-400 text-sm pointer-events-none" id="user-avatar-icon"></i>
                 <span id="user-name-display" class="max-w-[100px] truncate">Guest</span>
             </button>
         </div>
@@ -171,22 +171,22 @@
         <aside id="sidebar-panel" class="fixed md:static inset-y-0 left-0 z-40 w-80 glass-panel border-r border-slate-800/80 transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col">
             <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <i class="fa-solid fa-sliders text-cyan-400"></i> Control Panel
+                    <i class="fa-solid fa-sliders text-cyan-400 pointer-events-none"></i> Control Panel
                 </span>
                 <button type="button" onclick="toggleSidebar(false)" class="md:hidden text-slate-400 hover:text-white p-1 ml-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+                    <i class="fa-solid fa-xmark text-lg pointer-events-none"></i>
                 </button>
             </div>
 
             <div class="p-4 space-y-5 flex-1 overflow-y-auto">
                 <button type="button" onclick="startNewChat(true)" class="sm:hidden w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold py-2 px-3 rounded-xl transition-all shadow-neon-glow flex items-center justify-center gap-2 text-xs mb-3 cursor-pointer">
-                    <i class="fa-solid fa-plus text-xs"></i> New Chat
+                    <i class="fa-solid fa-plus text-xs pointer-events-none"></i> New Chat
                 </button>
 
                 <!-- AI Model Selector Dropdown -->
                 <div class="space-y-2">
                     <label class="text-xs font-semibold text-slate-300 flex items-center gap-2">
-                        <i class="fa-solid fa-microchip text-cyan-400"></i> Active Model
+                        <i class="fa-solid fa-microchip text-cyan-400 pointer-events-none"></i> Active Model
                     </label>
                     <div class="relative">
                         <select id="model-select" onchange="changeModel(this.value)" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/85 transition-all appearance-none cursor-pointer code-font">
@@ -228,7 +228,7 @@
                 <div class="space-y-2">
                     <label class="text-xs font-semibold text-slate-300 flex items-center justify-between">
                         <span class="flex items-center gap-2">
-                            <i class="fa-solid fa-brain text-purple-400"></i> Reasoning Effort
+                            <i class="fa-solid fa-brain text-purple-400 pointer-events-none"></i> Reasoning Effort
                         </span>
                         <span id="effort-value-badge" class="text-[10px] font-mono text-cyan-400 bg-cyan-950 border border-cyan-800 px-2 py-0.5 rounded-md uppercase">HIGH</span>
                     </label>
@@ -243,7 +243,7 @@
                 <div class="space-y-2 pt-2 border-t border-slate-800/80">
                     <label class="text-xs font-semibold text-slate-300 flex items-center justify-between">
                         <span class="flex items-center gap-2">
-                            <i class="fa-solid fa-clock-history text-cyan-400"></i> Saved Chats
+                            <i class="fa-solid fa-clock-history text-cyan-400 pointer-events-none"></i> Saved Chats
                         </span>
                         <button type="button" onclick="clearAllChats()" class="text-[10px] text-slate-500 hover:text-red-400 cursor-pointer">Clear All</button>
                     </label>
@@ -255,7 +255,7 @@
             <div class="p-4 border-t border-slate-800/80 bg-slate-950/60 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                     <span class="text-slate-400 font-medium flex items-center gap-1.5">
-                        <i class="fa-solid fa-coins text-amber-400"></i> Available Credits
+                        <i class="fa-solid fa-coins text-amber-400 pointer-events-none"></i> Available Credits
                     </span>
                     <span id="sidebar-credits-num" class="font-mono font-bold text-emerald-400">$0.00</span>
                 </div>
@@ -276,13 +276,13 @@
             <div id="chat-box" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
                 <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
-                        <i class="fa-solid fa-robot"></i>
+                        <i class="fa-solid fa-robot pointer-events-none"></i>
                     </div>
                     <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
                         <p id="welcome-header" class="font-semibold text-cyan-300 mb-1">Hey, Guest select a model to started chatting.</p>
                         <p>Your workspace is fully operational. You can upload multiple images, inspect codebases, or utilize reasoning models with high precision.</p>
                         <p class="text-xs text-slate-400 mt-2 flex items-center gap-2">
-                            <i class="fa-solid fa-circle-info text-cyan-400"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">TEAMWORK</code> ($25) or <code class="text-purple-300 font-bold">$$$</code> ($10,000) for credits!
+                            <i class="fa-solid fa-circle-info text-cyan-400 pointer-events-none"></i> Tip: Use coupon code <code class="text-purple-300 font-bold">TEAMWORK</code> ($25) or <code class="text-purple-300 font-bold">$$$</code> ($10,000) for credits!
                         </p>
                     </div>
                 </div>
@@ -297,11 +297,11 @@
             <!-- Streaming / Computing Live Status Indicator -->
             <div id="status-bar" class="hidden px-6 py-1.5 bg-cyan-950/30 border-t border-cyan-800/30 text-xs text-cyan-400 flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-spinner fa-spin text-cyan-300"></i>
+                    <i class="fa-solid fa-spinner fa-spin text-cyan-300 pointer-events-none"></i>
                     <span class="font-mono">Model calculating response... ($0.10/s active)</span>
                 </div>
                 <button type="button" onclick="stopGeneration()" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/50 text-[10px] uppercase font-mono px-2 py-0.5 rounded transition-all cursor-pointer">
-                    <i class="fa-solid fa-stop text-[8px] mr-1"></i> Stop
+                    <i class="fa-solid fa-stop text-[8px] mr-1 pointer-events-none"></i> Stop
                 </button>
             </div>
 
@@ -314,19 +314,19 @@
                         <div class="flex items-center justify-between pt-2 px-2 border-t border-slate-800/50">
                             <div class="flex items-center space-x-1">
                                 <button type="button" onclick="document.getElementById('image-file-input').click()" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all cursor-pointer" title="Attach Images">
-                                    <i class="fa-solid fa-image text-base"></i>
+                                    <i class="fa-solid fa-image text-base pointer-events-none"></i>
                                 </button>
                                 <input type="file" id="image-file-input" multiple accept="image/*" onchange="handleFiles(this.files, 'image')" class="hidden">
 
                                 <button type="button" onclick="document.getElementById('doc-file-input').click()" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 rounded-xl transition-all cursor-pointer" title="Attach Code/Text Files">
-                                    <i class="fa-solid fa-paperclip text-base"></i>
+                                    <i class="fa-solid fa-paperclip text-base pointer-events-none"></i>
                                 </button>
                                 <input type="file" id="doc-file-input" multiple accept=".txt,.js,.py,.html,.css,.json,.md,.cpp,.c,.cs,.java" onchange="handleFiles(this.files, 'document')" class="hidden">
                             </div>
 
                             <button type="submit" id="send-btn" class="bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-black font-bold px-5 py-2 rounded-xl transition-all shadow-neon-glow flex items-center space-x-2 disabled:opacity-50 cursor-pointer">
                                 <span>Send</span>
-                                <i class="fa-solid fa-paper-plane text-sm"></i>
+                                <i class="fa-solid fa-paper-plane text-sm pointer-events-none"></i>
                             </button>
                         </div>
                     </div>
@@ -339,12 +339,12 @@
     <div id="promo-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
         <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
             <button type="button" onclick="closePromoModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
+                <i class="fa-solid fa-xmark text-lg pointer-events-none"></i>
             </button>
 
             <div class="flex items-center space-x-3 mb-4">
                 <div class="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-500/40 flex items-center justify-center text-purple-400 text-xl">
-                    <i class="fa-solid fa-ticket"></i>
+                    <i class="fa-solid fa-ticket pointer-events-none"></i>
                 </div>
                 <div>
                     <h3 class="font-bold text-lg text-white">Redeem Coupon</h3>
@@ -371,12 +371,12 @@
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
         <div class="glass-panel-neon max-w-md w-full rounded-2xl p-6 relative">
             <button type="button" onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
+                <i class="fa-solid fa-xmark text-lg pointer-events-none"></i>
             </button>
 
             <div class="flex items-center space-x-3 mb-6">
                 <div class="w-10 h-10 rounded-xl bg-cyan-950 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-xl">
-                    <i class="fa-solid fa-user-shield"></i>
+                    <i class="fa-solid fa-user-shield pointer-events-none"></i>
                 </div>
                 <div>
                     <h3 class="font-bold text-lg text-white" id="auth-title">User Sign In</h3>
@@ -496,10 +496,10 @@
 
             if (state.user) {
                 nameDisplay.textContent = state.user;
-                avatarIcon.className = "fa-solid fa-circle-user text-emerald-400 text-sm";
+                avatarIcon.className = "fa-solid fa-circle-user text-emerald-400 text-sm pointer-events-none";
             } else {
                 nameDisplay.textContent = "Guest";
-                avatarIcon.className = "fa-solid fa-circle-user text-cyan-400 text-sm";
+                avatarIcon.className = "fa-solid fa-circle-user text-cyan-400 text-sm pointer-events-none";
             }
 
             if (welcomeHeader) {
@@ -543,11 +543,11 @@
 
                 item.innerHTML = `
                     <div class="flex items-center gap-2 overflow-hidden flex-1" onclick="loadChatSession('${chat.id}')">
-                        <i class="fa-solid fa-message text-[10px] ${isActive ? 'text-cyan-400' : 'text-slate-500'}"></i>
+                        <i class="fa-solid fa-message text-[10px] ${isActive ? 'text-cyan-400' : 'text-slate-500'} pointer-events-none"></i>
                         <span class="truncate font-medium">${escapeHtml(chat.title || "New Conversation")}</span>
                     </div>
                     <button type="button" onclick="deleteChatSession('${chat.id}', event)" class="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-opacity cursor-pointer">
-                        <i class="fa-solid fa-trash text-[10px]"></i>
+                        <i class="fa-solid fa-trash text-[10px] pointer-events-none"></i>
                     </button>
                 `;
                 historyList.appendChild(item);
@@ -573,7 +573,7 @@
                 chatBox.innerHTML = `
                     <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
                         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
-                            <i class="fa-solid fa-robot"></i>
+                            <i class="fa-solid fa-robot pointer-events-none"></i>
                         </div>
                         <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
                             <p class="font-semibold text-cyan-300 mb-1" id="welcome-header">Hey, ${escapeHtml(userName)} select a model to started chatting.</p>
@@ -601,7 +601,7 @@
                 chatBox.innerHTML = `
                     <div class="flex items-start space-x-3 md:space-x-4 max-w-3xl">
                         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
-                            <i class="fa-solid fa-robot"></i>
+                            <i class="fa-solid fa-robot pointer-events-none"></i>
                         </div>
                         <div class="glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm">
                             <p class="font-semibold text-cyan-300 mb-1">Hey, ${escapeHtml(userName)} select a model to started chatting.</p>
@@ -790,10 +790,10 @@
                 const pill = document.createElement('div');
                 pill.className = "bg-slate-800 border border-slate-700 text-xs text-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-2 shrink-0";
                 pill.innerHTML = `
-                    <i class="fa-solid ${att.type === 'image' ? 'fa-image text-cyan-400' : 'fa-file-code text-purple-400'}"></i>
+                    <i class="fa-solid ${att.type === 'image' ? 'fa-image text-cyan-400' : 'fa-file-code text-purple-400'} pointer-events-none"></i>
                     <span class="max-w-[120px] truncate">${escapeHtml(att.name)}</span>
                     <button type="button" onclick="removeAttachment(${att.id})" class="text-slate-400 hover:text-red-400 ml-1 cursor-pointer">
-                        <i class="fa-solid fa-xmark"></i>
+                        <i class="fa-solid fa-xmark pointer-events-none"></i>
                     </button>
                 `;
                 previewList.appendChild(pill);
@@ -947,7 +947,7 @@
                     if (a.type === 'image') {
                         attachmentHtml += `<img src="${a.content}" class="w-16 h-16 object-cover rounded-lg border border-slate-700">`;
                     } else {
-                        attachmentHtml += `<span class="bg-slate-800 text-[11px] text-purple-300 border border-slate-700 px-2 py-1 rounded-md"><i class="fa-solid fa-file-code mr-1"></i>${escapeHtml(a.name)}</span>`;
+                        attachmentHtml += `<span class="bg-slate-800 text-[11px] text-purple-300 border border-slate-700 px-2 py-1 rounded-md"><i class="fa-solid fa-file-code mr-1 pointer-events-none"></i>${escapeHtml(a.name)}</span>`;
                     }
                 });
                 attachmentHtml += `</div>`;
@@ -959,7 +959,7 @@
                     ${text ? `<p>${escapeHtml(text)}</p>` : ''}
                 </div>
                 <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-sm shrink-0">
-                    <i class="fa-solid fa-user"></i>
+                    <i class="fa-solid fa-user pointer-events-none"></i>
                 </div>
             `;
             chatBox.appendChild(wrapper);
@@ -973,11 +973,11 @@
 
             const bubble = document.createElement('div');
             bubble.className = "glass-panel border border-slate-800 rounded-2xl p-4 md:p-5 text-slate-200 chat-content shadow-sm flex-1";
-            bubble.innerHTML = `<span class="text-slate-500 font-mono text-xs flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> Initializing response...</span>`;
+            bubble.innerHTML = `<span class="text-slate-500 font-mono text-xs flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin pointer-events-none"></i> Initializing response...</span>`;
 
             wrapper.innerHTML = `
                 <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-black font-bold text-sm shrink-0 shadow-neon-glow">
-                    <i class="fa-solid fa-robot"></i>
+                    <i class="fa-solid fa-robot pointer-events-none"></i>
                 </div>
             `;
             wrapper.appendChild(bubble);

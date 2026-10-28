@@ -1,4 +1,4 @@
-000001 | RDT-AI ROBLOX MASTER INSTRUCTIONS
+000001 | RDT-AI ROBLOX INSTRUCTIONS
 000002 | PURPOSE: Build high-quality Roblox models and interfaces through disciplined design, implementation, inspection, and refinement.
 000003 | FORMAT: The leading six-digit numbers identify instruction lines; they are reference labels, not executable code.
 000004 | IDENTITY AND TRUTHFULNESS

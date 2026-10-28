@@ -1,175 +1,1090 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RDT-AI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RDT-AI</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: { 950: '#0b0d10', 900: '#111418', 850: '#15191e', 800: '#1b2027', 700: '#272e37', 600: '#38414c' },
+            accent: { DEFAULT: '#e8a33d' },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @layer components {
+      .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+      .btn-line { @apply border border-ink-700 bg-ink-850 text-zinc-200 hover:bg-ink-800; }
+      .btn-ghost { @apply text-zinc-400 hover:bg-ink-800 hover:text-zinc-200; }
+      .btn-accent { @apply bg-accent text-ink-950 hover:brightness-110; }
+      .field { @apply w-full rounded-lg border border-ink-700 bg-ink-900 px-3 py-2.5 text-[15px] text-zinc-100 placeholder-zinc-500 outline-none focus:border-accent/60; }
+      .label { @apply px-4 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-500; }
+      .chat-item { @apply mx-2 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-400 hover:bg-ink-800 hover:text-zinc-200; }
+      .chat-item.active { @apply bg-ink-800 text-zinc-100; }
+      .chat-item button { @apply hidden h-6 w-6 shrink-0 items-center justify-center rounded text-[11px] text-zinc-500 hover:bg-ink-700 hover:text-zinc-200 group-hover:inline-flex; }
+      .rec { @apply block w-full rounded-md px-3 py-2 text-left hover:bg-ink-800; }
+      .rec.active { @apply bg-ink-800; }
+      .think { @apply mb-3 overflow-hidden rounded-lg border border-ink-700 bg-ink-900/70; }
+      .think-text { @apply max-h-60 overflow-y-auto whitespace-pre-wrap border-l-2 border-ink-700 pl-3 font-mono text-xs leading-relaxed text-zinc-400; }
+      .badge { @apply rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide; }
+      .menu-item { @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-zinc-300 hover:bg-ink-800; }
+    }
+  </style>
+
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #272e37; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    details > summary { list-style: none; cursor: pointer; user-select: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] .chev { transform: rotate(180deg); }
+    .chev { transition: transform .15s; }
+
+    @media (hover: none) { .chat-item button { display: inline-flex; } }
+
+    .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #38414c; border-top-color: #e8a33d; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .typing { display: flex; gap: 4px; padding: 6px 0; }
+    .typing span { width: 6px; height: 6px; border-radius: 50%; background: #5b6470; animation: blink 1.2s infinite; }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+    .md { font-size: 15px; line-height: 1.7; color: #d4d4d8; overflow-wrap: anywhere; }
+    .md > * + * { margin-top: .75em; }
+    .md h1, .md h2, .md h3 { color: #fafafa; font-weight: 600; line-height: 1.3; margin-top: 1.2em; }
+    .md h1 { font-size: 1.25em; } .md h2 { font-size: 1.12em; } .md h3 { font-size: 1em; }
+    .md a { color: #e8a33d; text-decoration: underline; text-underline-offset: 2px; }
+    .md ul { list-style: disc; padding-left: 1.3em; }
+    .md ol { list-style: decimal; padding-left: 1.3em; }
+    .md li + li { margin-top: .25em; }
+    .md code { font-family: 'JetBrains Mono', monospace; font-size: .85em; background: #1b2027; border: 1px solid #272e37; border-radius: 4px; padding: .1em .35em; }
+    .md pre { position: relative; background: #0b0d10; border: 1px solid #272e37; border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+    .md pre code { background: none; border: 0; padding: 0; font-size: 12.5px; line-height: 1.6; color: #e4e4e7; }
+    .md blockquote { border-left: 2px solid #38414c; padding-left: 12px; color: #a1a1aa; }
+    .md table { width: 100%; border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; }
+    .md th, .md td { border: 1px solid #272e37; padding: 6px 10px; text-align: left; }
+    .md th { background: #15191e; color: #fafafa; }
+    .md hr { border-color: #272e37; }
+
+    .code-copy { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 6px; color: #71717a; background: #15191e; border: 1px solid #272e37; opacity: 0; transition: opacity .15s; }
+    .md pre:hover .code-copy { opacity: 1; }
+    @media (hover: none) { .code-copy { opacity: 1; } }
+
+    [contenteditable="true"] { outline: 1px solid #e8a33d80; border-radius: 4px; padding: 0 4px; background: #0b0d10; text-overflow: clip; }
+
+    #creditPill.low { color: #fca5a5; border-color: #ef444466; }
+    .composer-pad { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 font-sans h-screen flex flex-col overflow-hidden">
 
-    <!-- AUTH MODAL -->
-    <div id="auth-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-        <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-2xl w-96 text-center shadow-2xl">
-            <h1 class="text-2xl font-bold mb-2 text-cyan-400">RDT-AI Workspace</h1>
-            <p class="text-xs text-zinc-400 mb-6">Sign in to claim your <span class="text-cyan-300 font-semibold">75 Free Credits</span></p>
-            <div class="space-y-3">
-                <button onclick="handleAuth('Google')" class="w-full py-2.5 bg-white text-zinc-900 font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-zinc-200 transition">
-                    <i class="fa-brands fa-google"></i> Continue with Google
-                </button>
-                <button onclick="handleAuth('GitHub')" class="w-full py-2.5 bg-zinc-800 text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-zinc-700 transition border border-zinc-700">
-                    <i class="fa-brands fa-github"></i> Continue with GitHub
-                </button>
-                <div class="relative flex py-2 items-center">
-                    <div class="flex-grow border-t border-zinc-800"></div>
-                    <span class="flex-shrink mx-4 text-zinc-500 text-xs">OR</span>
-                    <div class="flex-grow border-t border-zinc-800"></div>
-                </div>
-                <input type="email" id="auth-email" placeholder="Enter your email" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
-                <button onclick="handleAuth('Email')" class="w-full py-2.5 bg-cyan-600 text-white font-medium rounded-lg hover:bg-cyan-500 transition">Sign In with Email</button>
-            </div>
+<body class="h-full bg-ink-950 font-sans text-zinc-200 antialiased">
+
+  <!-- Sign in -->
+  <section id="auth" class="hidden min-h-full items-center justify-center p-6">
+    <div class="w-full max-w-sm">
+      <div class="mb-10 flex items-center gap-2.5">
+        <div class="grid h-8 w-8 place-items-center rounded-lg bg-accent text-sm font-bold text-ink-950">R</div>
+        <span class="font-semibold tracking-tight text-white">RDT-AI</span>
+      </div>
+
+      <h1 id="authHeading" class="text-xl font-semibold text-white">Sign in</h1>
+      <p class="mt-1 text-sm text-zinc-400">New accounts get 75 credits to start.</p>
+
+      <div id="oauthBlock" class="mt-6 space-y-2">
+        <a id="googleBtn" href="/auth/google" class="btn btn-line w-full py-2.5"><i class="fa-brands fa-google"></i> Continue with Google</a>
+        <a id="githubBtn" href="/auth/github" class="btn btn-line w-full py-2.5"><i class="fa-brands fa-github"></i> Continue with GitHub</a>
+        <div class="flex items-center gap-3 py-3 text-xs text-zinc-500">
+          <div class="h-px flex-1 bg-ink-700"></div>or<div class="h-px flex-1 bg-ink-700"></div>
         </div>
+      </div>
+
+      <form id="emailForm" class="space-y-3">
+        <input id="email" type="email" class="field" placeholder="Email" autocomplete="email" required />
+        <input id="password" type="password" class="field" placeholder="Password" autocomplete="current-password" minlength="8" required />
+        <button id="emailSubmit" type="submit" class="btn btn-accent w-full py-2.5">Sign in with email</button>
+      </form>
+
+      <p id="authError" class="mt-3 min-h-[1.25rem] text-sm text-red-400"></p>
+      <p id="authSwitch" class="mt-2 text-sm text-zinc-400"></p>
     </div>
+  </section>
 
-    <!-- MAIN APP CONTAINER -->
-    <div id="app-container" class="flex h-full hidden">
-        <!-- Sidebar -->
-        <aside class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
-            <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
-                <span class="font-bold text-cyan-400 tracking-wider">RDT-AI v2.0</span>
-                <div class="text-xs bg-cyan-950 text-cyan-300 px-2 py-1 rounded-full border border-cyan-800">
-                    <span id="credit-display">75.00</span> Credits
-                </div>
-            </div>
-            
-            <!-- Chat List (Editable by AI and User) -->
-            <div id="chat-list" class="flex-1 overflow-y-auto p-2 space-y-1">
-                <!-- Dynamically populated chats -->
-            </div>
+  <!-- App -->
+  <div id="app" class="hidden h-[100dvh] overflow-hidden">
+    <div id="scrim" class="fixed inset-0 z-30 hidden bg-black/60 lg:hidden"></div>
 
-            <!-- Recommended Models Section -->
-            <div class="p-3 border-t border-zinc-800 bg-zinc-950/50">
-                <p class="text-[10px] uppercase font-bold text-zinc-500 mb-2 tracking-wider">Recommended Models</p>
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button onclick="selectModel('free/gemini-3.8-flash')" class="text-left text-xs p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 truncate">
-                        <span class="block font-medium text-cyan-300">Gemini 3.8</span>
-                        <span class="text-[10px] text-zinc-500">Fast & precise</span>
-                    </button>
-                    <button onclick="selectModel('free/deepseek-v4-pro-0813')" class="text-left text-xs p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 truncate">
-                        <span class="block font-medium text-purple-300">DeepSeek Pro</span>
-                        <span class="text-[10px] text-zinc-500">Complex logic</span>
-                    </button>
-                </div>
-            </div>
-        </aside>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-700 bg-ink-900 transition-transform duration-200 lg:static lg:translate-x-0">
+      <div class="flex h-14 items-center gap-2.5 px-4">
+        <div class="grid h-7 w-7 place-items-center rounded-md bg-accent text-xs font-bold text-ink-950">R</div>
+        <span class="font-semibold tracking-tight text-white">RDT-AI</span>
+        <button id="closeSidebar" class="btn btn-ghost ml-auto h-8 w-8 p-0 lg:hidden" aria-label="Close sidebar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
 
-        <!-- Chat Workspace -->
-        <main class="flex-1 flex flex-col bg-zinc-950">
-            <!-- Top Navbar with Model Selector -->
-            <header class="h-14 border-b border-zinc-800 px-6 flex items-center justify-between bg-zinc-900/50">
-                <div class="flex items-center gap-3">
-                    <input type="text" id="active-chat-title" value="New Roblox Workspace" class="bg-transparent text-sm font-semibold text-zinc-200 focus:outline-none focus:border-b border-cyan-500 px-1 py-0.5" onblur="updateChatTitle(this.value)">
-                </div>
-                <div>
-                    <select id="model-selector" class="bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
-                        <option value="free/kimi-k3">kimi-k3</option>
-                        <option value="free/muse-spark-1.3">muse-spark-1.3</option>
-                        <option value="free/deepseek-v4.1-flash">deepseek-v4.1-flash</option>
-                        <option value="free/glm-5.3-flash">glm-5.3-flash</option>
-                        <option value="free/minimax-m3.1-flash">minimax-m3.1-flash</option>
-                        <option value="free/glm-5.3">glm-5.3</option>
-                        <option value="free/gemini-3.8-flash" selected>gemini-3.8-flash</option>
-                        <option value="free/deepseek-v4-pro-0813">deepseek-v4-pro-0813</option>
-                        <option value="free/gpt-6-luna">gpt-6-luna</option>
-                        <option value="free/glm-5.3-flashx">glm-5.3-flashx</option>
-                        <option value="free/mimo-v2.6-pro">mimo-v2.6-pro</option>
-                        <option value="free/jev-1.13">jev-1.13</option>
-                    </select>
-                </div>
-            </header>
+      <div class="px-3">
+        <button id="newChat" class="btn btn-line w-full justify-start"><i class="fa-solid fa-plus text-xs"></i> New chat</button>
+      </div>
 
-            <!-- Message Feed -->
-            <div id="message-feed" class="flex-1 overflow-y-auto p-6 space-y-4">
-                <!-- Thinking System Box Example -->
-                <div class="border border-zinc-800 rounded-xl bg-zinc-900/40 p-3 text-xs text-zinc-400 space-y-1">
-                    <div class="flex items-center gap-2 text-cyan-400 font-medium">
-                        <i class="fa-solid fa-brain animate-pulse"></i> Thinking & File Inspection
-                    </div>
-                    <p class="text-zinc-500">↳ Checking instruction.md...</p>
-                    <p class="text-zinc-500">↳ Inspecting image_examples/roblox_hud_ui.png...</p>
-                    <p class="text-zinc-300 mt-1">Ready to assist with Roblox script & UI generation.</p>
-                </div>
-            </div>
+      <div class="min-h-0 flex-1 overflow-y-auto pb-2">
+        <div class="label">Chats</div>
+        <ul id="chatList" class="space-y-0.5"></ul>
+      </div>
 
-            <!-- Permission Approval Guardrail Prompt (Hidden by default) -->
-            <div id="permission-gate" class="hidden mx-6 mb-2 p-3 bg-amber-950/40 border border-amber-700/50 rounded-xl flex items-center justify-between text-xs">
-                <span class="text-amber-200"><i class="fa-solid fa-triangle-exclamation mr-1"></i> AI is requesting permission to <strong>build 3D mesh / use Chrome</strong>.</span>
-                <div class="space-x-2">
-                    <button onclick="grantPermission(true)" class="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded font-medium">Approve</button>
-                    <button onclick="grantPermission(false)" class="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded">Deny</button>
-                </div>
-            </div>
+      <div class="border-t border-ink-700 pb-2">
+        <div class="label">Recommended models</div>
+        <div id="recommended" class="space-y-0.5 px-2"></div>
+      </div>
 
-            <!-- Input Area -->
-            <div class="p-4 border-t border-zinc-800 bg-zinc-900/30">
-                <div class="max-w-4xl mx-auto flex gap-2">
-                    <input type="text" id="user-input" placeholder="Ask about Roblox Lua scripting, UIs, or web apps..." class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-cyan-500">
-                    <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 rounded-xl font-medium transition flex items-center justify-center">
-                        <i class="fa-solid fa-paper-plane"></i>
-                    </button>
-                </div>
+      <div class="flex items-center gap-3 border-t border-ink-700 p-3">
+        <div id="avatar" class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-ink-700 text-xs font-semibold"></div>
+        <div class="min-w-0 flex-1">
+          <div id="userName" class="truncate text-sm text-zinc-200"></div>
+          <div class="text-xs text-zinc-500"><span data-credits>0.00</span> credits</div>
+        </div>
+        <button id="logout" class="btn btn-ghost h-8 w-8 p-0" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket text-xs"></i></button>
+      </div>
+    </aside>
+
+    <main class="flex h-full min-w-0 flex-col lg:pl-0">
+      <header class="flex h-14 shrink-0 items-center gap-2 border-b border-ink-700 px-3">
+        <button id="openSidebar" class="btn btn-ghost h-9 w-9 p-0 lg:hidden" aria-label="Open sidebar"><i class="fa-solid fa-bars"></i></button>
+        <div class="flex min-w-0 items-center gap-1.5">
+          <span id="chatTitle" class="truncate text-sm font-medium text-zinc-100">New chat</span>
+          <button id="renameBtn" class="btn btn-ghost hidden h-7 w-7 p-0" title="Rename"><i class="fa-solid fa-pen text-[11px]"></i></button>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <div class="relative">
+            <select id="model" class="h-9 max-w-[150px] appearance-none rounded-lg border border-ink-700 bg-ink-850 pl-3 pr-8 font-mono text-xs text-zinc-200 outline-none focus:border-accent/60 sm:max-w-none"></select>
+            <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-500"></i>
+          </div>
+          <div id="creditPill" class="hidden h-9 items-center gap-1.5 rounded-lg border border-ink-700 px-2.5 text-xs text-zinc-300 sm:flex" title="0.35 credits per minute of generation">
+            <i class="fa-solid fa-coins text-accent"></i><span data-credits class="tabular-nums">0.00</span>
+          </div>
+        </div>
+      </header>
+
+      <div id="scroller" class="min-h-0 flex-1 overflow-y-auto">
+        <div id="empty" class="mx-auto flex h-full max-w-xl flex-col justify-center px-6 py-10">
+          <h2 class="text-lg font-semibold text-white">What are you building?</h2>
+          <p class="mt-1 text-sm text-zinc-400">Plugins, UI, game systems. Drop reference screenshots in <code class="font-mono text-zinc-300">image_examples/</code> and they get picked up automatically.</p>
+          <div class="mt-6 grid gap-2">
+            <button class="btn btn-line justify-start text-left font-normal" data-prompt="Write a single-script Studio plugin with a dockable widget that batch-renames selected parts.">Batch rename plugin, single script</button>
+            <button class="btn btn-line justify-start text-left font-normal" data-prompt="Build the HUD from image_examples/ as a ScreenGui. It has to work on phones.">Mobile HUD from my image examples</button>
+            <button class="btn btn-line justify-start text-left font-normal" data-prompt="Make a touch-friendly inventory grid, 5 columns, with a selected-item panel.">Touch-friendly inventory grid</button>
+          </div>
+        </div>
+        <div id="messages" class="mx-auto max-w-3xl space-y-7 px-4 py-6"></div>
+      </div>
+
+      <div class="composer-pad shrink-0 px-3 pt-2">
+        <div class="mx-auto max-w-3xl">
+          <div id="noCredits" class="mb-2 hidden rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            You're out of credits. Generating replies is paused.
+          </div>
+
+          <form id="composer" class="relative flex items-end gap-2 rounded-xl border border-ink-700 bg-ink-900 p-2 focus-within:border-ink-600">
+            <div class="relative">
+              <button id="toolsBtn" type="button" class="btn btn-ghost h-9 w-9 p-0" title="Actions"><i class="fa-solid fa-plus"></i></button>
+              <div id="toolsMenu" class="absolute bottom-11 left-0 z-20 hidden w-56 rounded-lg border border-ink-700 bg-ink-850 p-1 shadow-xl">
+                <button type="button" class="menu-item" data-fill="/run "><i class="fa-solid fa-terminal w-4 text-zinc-500"></i> Run command</button>
+                <button type="button" class="menu-item" data-fill="/mesh "><i class="fa-solid fa-cube w-4 text-zinc-500"></i> Build 3D mesh</button>
+                <button type="button" class="menu-item" data-fill="/chrome https://"><i class="fa-brands fa-chrome w-4 text-zinc-500"></i> Open in Chrome</button>
+              </div>
             </div>
-        </main>
+            <textarea id="prompt" rows="1" class="max-h-48 min-h-[36px] flex-1 resize-none bg-transparent px-1 py-2 text-[16px] leading-6 text-zinc-100 placeholder-zinc-500 outline-none sm:text-[15px]" placeholder="Ask anything, or /run, /mesh, /chrome"></textarea>
+            <button id="sendBtn" type="submit" class="btn btn-accent h-9 w-9 p-0" title="Send"><i class="fa-solid fa-arrow-up"></i></button>
+            <button id="stopBtn" type="button" class="btn btn-line hidden h-9 w-9 p-0" title="Stop"><i class="fa-solid fa-stop text-xs"></i></button>
+          </form>
+          <p class="mt-1.5 px-1 text-[11px] text-zinc-500">Replies cost 0.35 credits per minute of generation. Actions always ask before running.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Permission prompt -->
+  <div id="permModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md rounded-xl border border-ink-700 bg-ink-850 shadow-2xl">
+      <div class="p-5">
+        <div class="flex items-start gap-3">
+          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent"><i id="permIcon"></i></div>
+          <div class="min-w-0">
+            <h3 id="permTitle" class="font-semibold text-white"></h3>
+            <p id="permSource" class="text-xs text-zinc-500"></p>
+          </div>
+        </div>
+        <p id="permDesc" class="mt-4 text-sm text-zinc-400"></p>
+        <pre id="permPayload" class="mt-3 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-ink-700 bg-ink-950 p-3 font-mono text-xs text-zinc-200"></pre>
+      </div>
+      <div class="flex gap-2 border-t border-ink-700 p-3">
+        <button id="permDeny" class="btn btn-line flex-1 py-2.5">Deny</button>
+        <button id="permApprove" class="btn btn-accent flex-1 py-2.5">Approve</button>
+      </div>
     </div>
+  </div>
 
-    <script>
-        let currentUser = null;
+  <!-- Notice -->
+  <div id="notice" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="w-full max-w-sm rounded-xl border border-ink-700 bg-ink-850 p-5">
+      <h3 id="noticeTitle" class="font-semibold text-white"></h3>
+      <p id="noticeText" class="mt-2 text-sm text-zinc-400"></p>
+      <button id="noticeOk" class="btn btn-line mt-5 w-full">OK</button>
+    </div>
+  </div>
 
-        async function handleAuth(provider) {
-            const email = document.getElementById('auth-email').value || `${provider.toLowerCase()}@rdtai.local`;
-            const res = await fetch('/api/auth/signin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ provider, email, name: email.split('@')[0] })
-            });
-            const data = await res.json();
-            if(data.success) {
-                currentUser = data.user;
-                document.getElementById('credit-display').innerText = currentUser.credits.toFixed(2);
-                document.getElementById('auth-modal').classList.add('hidden');
-                document.getElementById('app-container').classList.remove('hidden');
-                loadChats();
-            }
+  <div id="toast" class="pointer-events-none fixed bottom-24 left-1/2 z-50 hidden -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-850 px-4 py-2 text-sm text-zinc-200 shadow-xl"></div>
+
+  <script>
+    marked.setOptions({ gfm: true, breaks: true });
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    const money = (n) => Math.max(0, Number(n) || 0).toFixed(2);
+    const coarsePointer = matchMedia('(pointer: coarse)').matches;
+
+    const ACTIONS = {
+      shell:  { icon: 'fa-solid fa-terminal', title: 'Run terminal command', desc: 'Runs on the server inside the workspace folder. Only approve commands you understand.' },
+      mesh:   { icon: 'fa-solid fa-cube',     title: 'Build 3D mesh',        desc: 'The assistant will write the geometry and a script that inserts it into your place.' },
+      chrome: { icon: 'fa-brands fa-chrome',  title: 'Open in Chrome',       desc: 'Opens this address in a new browser tab.' },
+    };
+    const STATUS_STYLE = {
+      waiting: 'bg-amber-500/15 text-amber-300',
+      running: 'bg-sky-500/15 text-sky-300',
+      approved: 'bg-emerald-500/15 text-emerald-300',
+      ran: 'bg-emerald-500/15 text-emerald-300',
+      denied: 'bg-zinc-500/20 text-zinc-400',
+      disabled: 'bg-zinc-500/20 text-zinc-400',
+      blocked: 'bg-red-500/15 text-red-300',
+      failed: 'bg-red-500/15 text-red-300',
+    };
+    const STEP_ICON = {
+      file: 'fa-regular fa-file-lines',
+      folder: 'fa-regular fa-folder-open',
+      image: 'fa-regular fa-image',
+      model: 'fa-solid fa-microchip',
+    };
+
+    const S = {
+      config: null, user: null, chats: [], activeId: null, model: null,
+      busy: false, ctrl: null, genStart: null,
+      queue: [], pending: null, results: [],
+    };
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    /* ---------- chats ---------- */
+
+    const chatKey = () => `rdt:chats:${S.user.id}`;
+    const activeChat = () => S.chats.find((c) => c.id === S.activeId) || null;
+    const findMsg = (id) => activeChat()?.messages.find((m) => m.id === id);
+
+    function loadChats() {
+      try { S.chats = JSON.parse(localStorage.getItem(chatKey())) || []; } catch { S.chats = []; }
+      for (const c of S.chats) {
+        for (const m of c.messages) {
+          if (m.status === 'streaming') { m.status = 'done'; m.error = m.error || 'Interrupted'; }
+          if (m.actionLog) m.actionLog.forEach((a) => { if (a.status === 'waiting' || a.status === 'running') a.status = 'denied'; });
+        }
+      }
+    }
+
+    function saveChats() {
+      try { localStorage.setItem(chatKey(), JSON.stringify(S.chats.slice(0, 100))); } catch { /* storage full */ }
+    }
+
+    function autoTitle(text) {
+      const t = text.replace(/^\/\w+\s*/, '').replace(/\s+/g, ' ').trim();
+      if (!t) return 'New chat';
+      return t.length > 44 ? `${t.slice(0, 44).trimEnd()}…` : t;
+    }
+
+    function ensureChat(firstText) {
+      let chat = activeChat();
+      if (chat) return chat;
+      chat = { id: uid(), title: autoTitle(firstText), titleSource: 'auto', messages: [], createdAt: Date.now() };
+      S.chats.unshift(chat);
+      S.activeId = chat.id;
+      renderChatList();
+      renderHeader();
+      return chat;
+    }
+
+    function setTitle(chat, title, source) {
+      title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!title) return;
+      if (source === 'ai' && chat.titleSource === 'user') return;
+      chat.title = title;
+      chat.titleSource = source;
+      saveChats();
+      renderChatList();
+      renderHeader();
+    }
+
+    function startRename(chatId, el) {
+      const chat = S.chats.find((c) => c.id === chatId);
+      if (!chat || el.isContentEditable) return;
+      const before = chat.title;
+      el.contentEditable = 'true';
+      el.focus();
+      getSelection().selectAllChildren(el);
+
+      const finish = (commit) => {
+        el.removeEventListener('keydown', onKey);
+        el.removeEventListener('blur', onBlur);
+        el.contentEditable = 'false';
+        const next = el.textContent.trim();
+        if (commit && next && next !== before) setTitle(chat, next, 'user');
+        else el.textContent = before;
+      };
+      const onKey = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      };
+      const onBlur = () => finish(true);
+      el.addEventListener('keydown', onKey);
+      el.addEventListener('blur', onBlur);
+    }
+
+    function selectChat(id) {
+      S.activeId = id;
+      renderChatList();
+      renderHeader();
+      renderMessages();
+      closeSidebar();
+    }
+
+    function deleteChat(id) {
+      const chat = S.chats.find((c) => c.id === id);
+      if (!chat || !confirm(`Delete "${chat.title}"?`)) return;
+      S.chats = S.chats.filter((c) => c.id !== id);
+      if (S.activeId === id) S.activeId = S.chats[0]?.id || null;
+      saveChats();
+      renderAll();
+    }
+
+    /* ---------- rendering ---------- */
+
+    function renderAll() {
+      renderChatList();
+      renderHeader();
+      renderMessages();
+      renderRecommended();
+      updateCredits();
+    }
+
+    function renderChatList() {
+      const list = $('#chatList');
+      if (!S.chats.length) {
+        list.innerHTML = '<li class="px-4 py-2 text-sm text-zinc-500">No chats yet</li>';
+        return;
+      }
+      list.innerHTML = S.chats.map((c) => `
+        <li data-id="${c.id}" class="chat-item group ${c.id === S.activeId ? 'active' : ''}">
+          <span class="title min-w-0 flex-1 truncate">${esc(c.title)}</span>
+          <button data-act="rename" title="Rename"><i class="fa-solid fa-pen"></i></button>
+          <button data-act="delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
+        </li>`).join('');
+    }
+
+    function renderHeader() {
+      const chat = activeChat();
+      $('#chatTitle').textContent = chat ? chat.title : 'New chat';
+      $('#renameBtn').classList.toggle('hidden', !chat);
+      document.title = chat ? `${chat.title} · RDT-AI` : 'RDT-AI';
+    }
+
+    function renderRecommended() {
+      $('#recommended').innerHTML = S.config.recommended.map((r) => `
+        <button data-model="${r.id}" class="rec ${r.id === S.model ? 'active' : ''}">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-zinc-200">${esc(r.name)}</span>
+            ${r.id === S.model ? '<i class="fa-solid fa-check text-xs text-accent"></i>' : ''}
+          </div>
+          <div class="text-xs text-zinc-500">${esc(r.note)}</div>
+        </button>`).join('');
+    }
+
+    function renderMessages() {
+      const chat = activeChat();
+      const box = $('#messages');
+      const hasMessages = Boolean(chat?.messages.length);
+      $('#empty').classList.toggle('hidden', hasMessages);
+      box.classList.toggle('hidden', !hasMessages);
+      box.innerHTML = '';
+      if (chat) chat.messages.forEach((m) => box.appendChild(messageEl(m)));
+      toBottom();
+    }
+
+    function messageEl(m) {
+      const el = document.createElement('div');
+      el.dataset.mid = m.id;
+      fillMessage(el, m);
+      return el;
+    }
+
+    function fillMessage(el, m) {
+      if (m.note) el.innerHTML = noteHTML(m);
+      else if (m.role === 'user') el.innerHTML = userHTML(m);
+      else el.innerHTML = assistantHTML(m);
+      if (m.role === 'assistant' && m.status !== 'streaming') addCodeCopy(el);
+    }
+
+    function updateMessage(m) {
+      const el = document.querySelector(`[data-mid="${m.id}"]`);
+      if (el) fillMessage(el, m);
+    }
+
+    let frame = null;
+    const dirty = new Set();
+    function scheduleUpdate(m) {
+      dirty.add(m);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        const stick = nearBottom();
+        dirty.forEach(updateMessage);
+        dirty.clear();
+        frame = null;
+        if (stick) toBottom();
+      });
+    }
+
+    function parseReply(raw = '') {
+      let thinking = '';
+      let title = null;
+      const actions = [];
+      let text = raw.replace(/<think>([\s\S]*?)(<\/think>|$)/g, (_, t) => { thinking += t; return ''; });
+      text = text.replace(/<chat-title>([\s\S]*?)<\/chat-title>/g, (_, t) => { title = t.trim(); return ''; });
+      text = text.replace(/<action\s+type="(\w+)"\s*>([\s\S]*?)<\/action>/g, (_, type, body) => {
+        actions.push({ type, payload: body.trim() });
+        return '';
+      });
+      text = text.replace(/<(chat-title|action)\b[\s\S]*$/, '');
+      return { thinking: thinking.trim(), title, actions, text: text.trim() };
+    }
+
+    const userHTML = (m) => `
+      <div class="flex justify-end">
+        <div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ink-800 px-4 py-2.5 text-[15px] leading-relaxed text-zinc-100">${esc(m.content)}</div>
+      </div>
+      ${actionCards(m)}`;
+
+    const noteHTML = (m) => `
+      <details class="mx-auto max-w-xl rounded-lg border border-dashed border-ink-700 text-xs text-zinc-500">
+        <summary class="flex items-center gap-2 px-3 py-2"><i class="fa-solid fa-list-check"></i> Action log<i class="fa-solid fa-chevron-down chev ml-auto text-[10px]"></i></summary>
+        <pre class="whitespace-pre-wrap break-words px-3 pb-3 font-mono">${esc(m.content)}</pre>
+      </details>`;
+
+    function actionCards(m) {
+      if (!m.actionLog?.length) return '';
+      return `<div class="mt-3 space-y-2">${m.actionLog.map((a) => {
+        const meta = ACTIONS[a.type];
+        return `
+          <div class="rounded-lg border border-ink-700 bg-ink-900 px-3 py-2.5">
+            <div class="flex items-center gap-2 text-sm">
+              <i class="${meta.icon} w-4 text-zinc-400"></i>
+              <span class="text-zinc-200">${meta.title}</span>
+              <span class="badge ml-auto ${STATUS_STYLE[a.status] || ''}">${esc(a.status)}</span>
+            </div>
+            <div class="mt-1.5 break-all font-mono text-xs text-zinc-400">${esc(a.payload)}</div>
+            ${a.output ? `<pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-ink-950 p-2 font-mono text-[11px] text-zinc-400">${esc(a.output)}</pre>` : ''}
+          </div>`;
+      }).join('')}</div>`;
+    }
+
+    const stepHTML = (s) => `
+      <li class="flex items-center gap-2 text-xs">
+        ${s.src
+          ? `<img src="${esc(s.src)}" alt="" class="h-5 w-5 shrink-0 rounded border border-ink-700 object-cover" loading="lazy">`
+          : `<i class="${STEP_ICON[s.kind] || 'fa-regular fa-circle'} w-5 shrink-0 text-center text-zinc-500"></i>`}
+        <span class="truncate font-mono text-zinc-300">${esc(s.label)}</span>
+        ${s.detail ? `<span class="ml-auto shrink-0 text-zinc-500">${esc(s.detail)}</span>` : ''}
+      </li>`;
+
+    function assistantHTML(m) {
+      const p = parseReply(m.content);
+      const live = m.status === 'streaming';
+      const thinking = [m.reasoning, p.thinking].filter(Boolean).join('\n').trim();
+      const secs = ((m.endedAt || Date.now()) - m.startedAt) / 1000;
+      const open = m.thinkOpen ?? live;
+
+      const think = (live || m.steps?.length || thinking) ? `
+        <details class="think" data-think ${open ? 'open' : ''}>
+          <summary class="flex items-center gap-2 px-3 py-2 text-xs text-zinc-400">
+            ${live ? '<span class="spin"></span>' : '<i class="fa-solid fa-check text-emerald-400"></i>'}
+            <span class="font-medium text-zinc-300">Thinking &amp; file inspection</span>
+            <span class="ml-auto font-mono tabular-nums" data-timer>${secs.toFixed(1)}s</span>
+            <i class="fa-solid fa-chevron-down chev text-[10px]"></i>
+          </summary>
+          <div class="space-y-2.5 border-t border-ink-700 px-3 py-2.5">
+            ${m.steps?.length ? `<ul class="space-y-1.5">${m.steps.map(stepHTML).join('')}</ul>` : ''}
+            ${thinking ? `<div class="think-text">${esc(thinking)}</div>` : (live ? '<div class="text-xs text-zinc-500">Waiting for the model…</div>' : '')}
+          </div>
+        </details>` : '';
+
+      const body = p.text
+        ? `<div class="md">${DOMPurify.sanitize(marked.parse(p.text))}</div>`
+        : (live ? '<div class="typing"><span></span><span></span><span></span></div>' : '');
+
+      const error = m.error
+        ? `<div class="mt-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">${esc(m.error)}</div>`
+        : '';
+
+      const meta = live ? '' : `
+        <div class="mt-2 flex items-center gap-3 text-[11px] text-zinc-500">
+          <span class="font-mono">${esc(m.model)}</span>
+          ${m.seconds != null ? `<span>${m.seconds}s</span>` : ''}
+          ${m.cost != null ? `<span>-${Number(m.cost).toFixed(3)} credits</span>` : ''}
+          ${p.text ? '<button data-copy class="ml-auto px-1 hover:text-zinc-300" title="Copy reply"><i class="fa-regular fa-copy"></i></button>' : ''}
+        </div>`;
+
+      return `
+        <div class="flex gap-3">
+          <div class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-ink-800 text-[11px] font-bold text-accent">R</div>
+          <div class="min-w-0 flex-1">${think}${body}${error}${actionCards(m)}${meta}</div>
+        </div>`;
+    }
+
+    function addCodeCopy(el) {
+      el.querySelectorAll('.md pre').forEach((pre) => {
+        const btn = document.createElement('button');
+        btn.className = 'code-copy';
+        btn.dataset.copyCode = '';
+        btn.title = 'Copy code';
+        btn.innerHTML = '<i class="fa-regular fa-copy text-xs"></i>';
+        pre.appendChild(btn);
+      });
+    }
+
+    const scroller = () => $('#scroller');
+    const nearBottom = () => { const s = scroller(); return s.scrollHeight - s.scrollTop - s.clientHeight < 140; };
+    const toBottom = () => { const s = scroller(); s.scrollTop = s.scrollHeight; };
+
+    /* ---------- credits ---------- */
+
+    function updateCredits(spent = 0) {
+      if (!S.user) return;
+      const left = Math.max(0, S.user.credits - spent);
+      document.querySelectorAll('[data-credits]').forEach((n) => { n.textContent = money(left); });
+      $('#creditPill').classList.toggle('low', left < 5);
+      $('#noCredits').classList.toggle('hidden', left > 0);
+    }
+
+    async function refreshUser() {
+      try {
+        const { user } = await api('/api/me');
+        S.user = user;
+        updateCredits();
+      } catch { /* ignore */ }
+    }
+
+    function outOfCredits() {
+      notice('Out of credits', `Replies are paused. Each minute of generation costs ${S.config.creditsPerMinute} credits, and your balance is ${money(S.user.credits)}.`);
+    }
+
+    /* ---------- sending ---------- */
+
+    function setBusy(busy) {
+      S.busy = busy;
+      $('#sendBtn').classList.toggle('hidden', busy);
+      $('#stopBtn').classList.toggle('hidden', !busy);
+      $('#model').disabled = busy;
+    }
+
+    async function onSubmit(e) {
+      e?.preventDefault();
+      const input = $('#prompt');
+      const text = input.value.trim();
+      if (!text || S.busy || S.pending) return;
+
+      const cmd = text.match(/^\/(run|mesh|chrome)\s+([\s\S]+)$/i);
+      if (!cmd && S.user.credits <= 0) return outOfCredits();
+
+      input.value = '';
+      autosize();
+
+      const chat = ensureChat(text);
+      const msg = { id: uid(), role: 'user', content: text, at: Date.now() };
+      chat.messages.push(msg);
+
+      if (cmd) {
+        const type = { run: 'shell', mesh: 'mesh', chrome: 'chrome' }[cmd[1].toLowerCase()];
+        const entry = { id: uid(), type, payload: cmd[2].trim(), status: 'waiting', source: 'user' };
+        msg.actionLog = [entry];
+        saveChats();
+        renderMessages();
+        S.queue.push({ chat, msg, entry });
+        nextPermission();
+        return;
+      }
+
+      saveChats();
+      renderMessages();
+      generate(chat);
+    }
+
+    async function generate(chat) {
+      const history = chat.messages
+        .filter((x) => x.content && x.content.trim())
+        .map((x) => ({ role: x.role, content: x.content }));
+
+      const m = {
+        id: uid(), role: 'assistant', content: '', reasoning: '', steps: [],
+        status: 'streaming', model: S.model, startedAt: Date.now(), actionLog: [],
+      };
+      chat.messages.push(m);
+      saveChats();
+      if (chat.id === S.activeId) renderMessages();
+
+      setBusy(true);
+      S.genStart = null;
+      S.ctrl = new AbortController();
+      let gotDone = false;
+
+      const tick = setInterval(() => {
+        const t = document.querySelector(`[data-mid="${m.id}"] [data-timer]`);
+        if (t) t.textContent = `${((Date.now() - m.startedAt) / 1000).toFixed(1)}s`;
+        if (S.genStart) updateCredits(((Date.now() - S.genStart) / 60000) * S.config.creditsPerMinute);
+      }, 200);
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: S.model, messages: history }),
+          signal: S.ctrl.signal,
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          const err = new Error(data.error || `Request failed (${res.status})`);
+          err.status = res.status;
+          throw err;
         }
 
-        function selectModel(modelName) {
-            document.getElementById('model-selector').value = modelName;
-        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
 
-        function loadChats() {
-            const list = document.getElementById('chat-list');
-            list.innerHTML = `<div class="p-2 text-xs text-zinc-300 bg-zinc-800 rounded cursor-pointer">Roblox HUD & Sword Script</div>`;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let cut;
+          while ((cut = buffer.indexOf('\n\n')) !== -1) {
+            const block = buffer.slice(0, cut);
+            buffer = buffer.slice(cut + 2);
+            if (!block.startsWith('data: ')) continue;
+            const ev = JSON.parse(block.slice(6));
+            if (ev.type === 'done') gotDone = true;
+            handleEvent(m, ev);
+          }
         }
+      } catch (err) {
+        if (err.status === 401) return location.reload();
+        if (err.name !== 'AbortError') m.error = err.message;
+        if (err.status === 402) outOfCredits();
+      } finally {
+        clearInterval(tick);
+        m.status = 'done';
+        m.endedAt = Date.now();
+        m.thinkOpen = false;
+        S.genStart = null;
+        S.ctrl = null;
+        setBusy(false);
+        if (!gotDone) setTimeout(refreshUser, 500);
+        else updateCredits();
+        finishReply(chat, m);
+      }
+    }
 
-        function updateChatTitle(newTitle) {
-            // AI or User can update chat titles dynamically
-            console.log("Chat title updated to:", newTitle);
-        }
+    function handleEvent(m, ev) {
+      switch (ev.type) {
+        case 'step':
+          m.steps.push(ev);
+          if (ev.kind === 'model') S.genStart = Date.now();
+          break;
+        case 'thinking':
+          m.reasoning += ev.text;
+          break;
+        case 'token':
+          m.content += ev.text;
+          break;
+        case 'error':
+          m.error = ev.message;
+          if (ev.code === 'out_of_credits') S.user.credits = 0;
+          break;
+        case 'done':
+          m.seconds = ev.seconds;
+          m.cost = ev.cost;
+          S.user.credits = ev.credits;
+          break;
+      }
+      scheduleUpdate(m);
+    }
 
-        function grantPermission(allowed) {
-            document.getElementById('permission-gate').classList.add('hidden');
-            if(allowed) {
-                console.log("Permission granted by user.");
-            }
-        }
+    function finishReply(chat, m) {
+      const p = parseReply(m.content);
+      if (p.title) setTitle(chat, p.title, 'ai');
 
-        function sendMessage() {
-            const input = document.getElementById('user-input');
-            if(!input.value.trim()) return;
-            // Handle chat submission & credit streaming calculation
-            input.value = '';
+      for (const a of p.actions) {
+        if (!ACTIONS[a.type]) continue;
+        const entry = { id: uid(), type: a.type, payload: a.payload, status: 'waiting', source: 'ai' };
+        m.actionLog.push(entry);
+        S.queue.push({ chat, msg: m, entry });
+      }
+
+      saveChats();
+      if (chat.id === S.activeId) updateMessage(m);
+      if (S.user.credits <= 0) updateCredits();
+      nextPermission();
+    }
+
+    /* ---------- permissions ---------- */
+
+    function nextPermission() {
+      if (S.pending) return;
+      const item = S.queue.shift();
+      if (!item) {
+        if (S.results.length) sendResults();
+        return;
+      }
+      S.pending = item;
+      const meta = ACTIONS[item.entry.type];
+      $('#permIcon').className = meta.icon;
+      $('#permTitle').textContent = meta.title;
+      $('#permSource').textContent = item.entry.source === 'ai' ? 'Requested by the assistant' : 'Requested by you';
+      $('#permDesc').textContent = item.entry.type === 'shell' && !S.config.shell
+        ? 'Shell commands are turned off on this server, so approving will only log the request.'
+        : meta.desc;
+      $('#permPayload').textContent = item.entry.payload;
+      showModal('#permModal');
+      $('#permDeny').focus();
+    }
+
+    async function resolvePermission(approved) {
+      const item = S.pending;
+      if (!item) return;
+      hideModal('#permModal');
+      const { chat, msg, entry } = item;
+
+      // chrome must open synchronously with the click or popup blockers stop it
+      let win = null;
+      if (approved && entry.type === 'chrome') win = window.open('about:blank', '_blank');
+
+      entry.status = approved ? 'running' : 'denied';
+      if (chat.id === S.activeId) updateMessage(msg);
+
+      try {
+        const r = await api('/api/actions', {
+          method: 'POST',
+          body: JSON.stringify({ type: entry.type, payload: entry.payload, approved }),
+        });
+        entry.status = r.status;
+        if (r.output) entry.output = r.output;
+        if (entry.type === 'chrome') {
+          if (r.url && win) win.location = r.url;
+          else if (win) win.close();
         }
-    </script>
+      } catch (err) {
+        entry.status = 'failed';
+        entry.output = err.message;
+        if (win) win.close();
+      }
+
+      if (chat.id === S.activeId) updateMessage(msg);
+      saveChats();
+
+      // results go back to the model, except a user-run chrome/shell with nothing to discuss
+      const tellModel = entry.source === 'ai' || entry.type === 'mesh' || entry.type === 'shell';
+      if (tellModel) S.results.push({ chat, entry });
+
+      S.pending = null;
+      nextPermission();
+    }
+
+    function sendResults() {
+      const byChat = new Map();
+      for (const r of S.results) {
+        if (!byChat.has(r.chat)) byChat.set(r.chat, []);
+        byChat.get(r.chat).push(r.entry);
+      }
+      S.results = [];
+
+      for (const [chat, entries] of byChat) {
+        const lines = entries.map((e) => {
+          let line = `[${e.type}] ${e.status}: ${e.payload}`;
+          if (e.output) line += `\n${e.output}`;
+          if (e.type === 'mesh' && (e.status === 'approved')) line += '\nApproved. Write the mesh geometry and an insert script now.';
+          return line;
+        });
+        chat.messages.push({ id: uid(), role: 'user', note: true, content: `Action results:\n${lines.join('\n\n')}`, at: Date.now() });
+        saveChats();
+        if (chat.id === S.activeId) renderMessages();
+
+        if (S.user.credits > 0 && !S.busy) generate(chat);
+      }
+    }
+
+    /* ---------- modals & toast ---------- */
+
+    function showModal(sel) { const el = $(sel); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function hideModal(sel) { const el = $(sel); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+    function notice(title, text) {
+      $('#noticeTitle').textContent = title;
+      $('#noticeText').textContent = text;
+      showModal('#notice');
+    }
+
+    let toastTimer;
+    function toast(text) {
+      const t = $('#toast');
+      t.textContent = text;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+    }
+
+    /* ---------- sidebar & composer ---------- */
+
+    function openSidebar() { $('#sidebar').classList.remove('-translate-x-full'); $('#scrim').classList.remove('hidden'); }
+    function closeSidebar() { $('#sidebar').classList.add('-translate-x-full'); $('#scrim').classList.add('hidden'); }
+
+    function autosize() {
+      const t = $('#prompt');
+      t.style.height = 'auto';
+      t.style.height = `${Math.min(t.scrollHeight, 192)}px`;
+    }
+
+    function setModel(id) {
+      if (!S.config.models.includes(id)) return;
+      S.model = id;
+      $('#model').value = id;
+      localStorage.setItem('rdt:model', id);
+      renderRecommended();
+    }
+
+    /* ---------- auth screen ---------- */
+
+    let authMode = 'signin';
+    function renderAuthMode() {
+      const up = authMode === 'signup';
+      $('#authHeading').textContent = up ? 'Create an account' : 'Sign in';
+      $('#emailSubmit').textContent = up ? 'Create account' : 'Sign in with email';
+      $('#password').autocomplete = up ? 'new-password' : 'current-password';
+      $('#authSwitch').innerHTML = up
+        ? 'Already have an account? <button type="button" class="text-accent hover:underline">Sign in</button>'
+        : 'No account yet? <button type="button" class="text-accent hover:underline">Sign up</button>';
+    }
+
+    function showAuth(error) {
+      $('#app').classList.add('hidden');
+      $('#auth').classList.remove('hidden');
+      $('#auth').classList.add('flex');
+      $('#googleBtn').classList.toggle('hidden', !S.config.providers.google);
+      $('#githubBtn').classList.toggle('hidden', !S.config.providers.github);
+      $('#oauthBlock').classList.toggle('hidden', !S.config.providers.google && !S.config.providers.github);
+      $('#authError').textContent = error || '';
+      renderAuthMode();
+    }
+
+    function showApp() {
+      $('#auth').classList.add('hidden');
+      $('#auth').classList.remove('flex');
+      $('#app').classList.remove('hidden');
+      $('#app').classList.add('flex');
+
+      $('#userName').textContent = S.user.name || S.user.email || 'Developer';
+      $('#avatar').innerHTML = S.user.avatar
+        ? `<img src="${esc(S.user.avatar)}" alt="" class="h-full w-full object-cover">`
+        : esc((S.user.name || S.user.email || '?')[0].toUpperCase());
+
+      loadChats();
+      S.activeId = S.chats[0]?.id || null;
+      renderAll();
+      if (!coarsePointer) $('#prompt').focus();
+    }
+
+    /* ---------- events ---------- */
+
+    function bind() {
+      $('#emailForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('#authError').textContent = '';
+        const btn = $('#emailSubmit');
+        btn.disabled = true;
+        try {
+          const { user, created } = await api('/api/auth/email', {
+            method: 'POST',
+            body: JSON.stringify({ email: $('#email').value, password: $('#password').value, mode: authMode }),
+          });
+          S.user = user;
+          showApp();
+          if (created) toast(`${S.config.startingCredits} credits added to your account`);
+        } catch (err) {
+          $('#authError').textContent = err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      $('#authSwitch').addEventListener('click', (e) => {
+        if (e.target.tagName !== 'BUTTON') return;
+        authMode = authMode === 'signin' ? 'signup' : 'signin';
+        $('#authError').textContent = '';
+        renderAuthMode();
+      });
+
+      $('#logout').addEventListener('click', async () => {
+        await api('/api/logout', { method: 'POST' }).catch(() => {});
+        location.href = '/';
+      });
+
+      $('#openSidebar').addEventListener('click', openSidebar);
+      $('#closeSidebar').addEventListener('click', closeSidebar);
+      $('#scrim').addEventListener('click', closeSidebar);
+
+      $('#newChat').addEventListener('click', () => {
+        S.activeId = null;
+        renderAll();
+        closeSidebar();
+        if (!coarsePointer) $('#prompt').focus();
+      });
+
+      $('#chatList').addEventListener('click', (e) => {
+        const li = e.target.closest('[data-id]');
+        if (!li) return;
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'rename') startRename(li.dataset.id, $('.title', li));
+        else if (act === 'delete') deleteChat(li.dataset.id);
+        else if (!$('.title', li).isContentEditable) selectChat(li.dataset.id);
+      });
+      $('#chatList').addEventListener('dblclick', (e) => {
+        const li = e.target.closest('[data-id]');
+        if (li && !e.target.closest('[data-act]')) startRename(li.dataset.id, $('.title', li));
+      });
+
+      $('#renameBtn').addEventListener('click', () => { if (S.activeId) startRename(S.activeId, $('#chatTitle')); });
+      $('#chatTitle').addEventListener('dblclick', () => { if (S.activeId) startRename(S.activeId, $('#chatTitle')); });
+
+      $('#model').addEventListener('change', (e) => setModel(e.target.value));
+      $('#recommended').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-model]');
+        if (b && !S.busy) { setModel(b.dataset.model); toast(`Model: ${b.dataset.model}`); }
+      });
+
+      $('#composer').addEventListener('submit', onSubmit);
+      $('#prompt').addEventListener('input', autosize);
+      $('#prompt').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !coarsePointer && !e.isComposing) onSubmit(e);
+      });
+      $('#stopBtn').addEventListener('click', () => S.ctrl?.abort());
+
+      $('#toolsBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#toolsMenu').classList.toggle('hidden'); });
+      document.addEventListener('click', () => $('#toolsMenu').classList.add('hidden'));
+      $('#toolsMenu').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-fill]');
+        if (!b) return;
+        const p = $('#prompt');
+        p.value = b.dataset.fill;
+        p.focus();
+        p.setSelectionRange(p.value.length, p.value.length);
+        autosize();
+      });
+
+      $('#empty').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-prompt]');
+        if (!b) return;
+        $('#prompt').value = b.dataset.prompt;
+        autosize();
+        onSubmit();
+      });
+
+      $('#messages').addEventListener('click', async (e) => {
+        const codeBtn = e.target.closest('[data-copy-code]');
+        if (codeBtn) {
+          await navigator.clipboard.writeText($('code', codeBtn.parentElement)?.innerText || '');
+          return toast('Code copied');
+        }
+        const copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn) {
+          const m = findMsg(copyBtn.closest('[data-mid]').dataset.mid);
+          await navigator.clipboard.writeText(parseReply(m.content).text);
+          return toast('Copied');
+        }
+      });
+      $('#messages').addEventListener('toggle', (e) => {
+        if (!e.target.matches('[data-think]')) return;
+        const m = findMsg(e.target.closest('[data-mid]')?.dataset.mid);
+        if (m) m.thinkOpen = e.target.open;
+      }, true);
+
+      $('#permApprove').addEventListener('click', () => resolvePermission(true));
+      $('#permDeny').addEventListener('click', () => resolvePermission(false));
+      $('#noticeOk').addEventListener('click', () => hideModal('#notice'));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && S.pending) resolvePermission(false);
+      });
+    }
+
+    /* ---------- boot ---------- */
+
+    async function boot() {
+      S.config = await api('/api/config');
+      $('#model').innerHTML = S.config.models.map((id) => `<option value="${id}">${id}</option>`).join('');
+      const saved = localStorage.getItem('rdt:model');
+      S.model = S.config.models.includes(saved) ? saved : S.config.defaultModel;
+      $('#model').value = S.model;
+
+      bind();
+
+      const params = new URLSearchParams(location.search);
+      const authError = params.get('auth_error');
+      const welcome = params.has('welcome');
+      if (authError || welcome) history.replaceState(null, '', '/');
+
+      try {
+        const { user } = await api('/api/me');
+        S.user = user;
+        showApp();
+        if (welcome) toast(`${S.config.startingCredits} credits added to your account`);
+      } catch {
+        showAuth(authError);
+      }
+    }
+
+    boot();
+  </script>
 </body>
 </html>

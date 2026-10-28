@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RDT-AI Cyber Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans h-screen flex flex-col overflow-hidden">
+
+    <!-- AUTH MODAL -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+        <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-2xl w-96 text-center shadow-2xl">
+            <h1 class="text-2xl font-bold mb-2 text-cyan-400">RDT-AI Workspace</h1>
+            <p class="text-xs text-zinc-400 mb-6">Sign in to claim your <span class="text-cyan-300 font-semibold">75 Free Credits</span></p>
+            <div class="space-y-3">
+                <button onclick="handleAuth('Google')" class="w-full py-2.5 bg-white text-zinc-900 font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-zinc-200 transition">
+                    <i class="fa-brands fa-google"></i> Continue with Google
+                </button>
+                <button onclick="handleAuth('GitHub')" class="w-full py-2.5 bg-zinc-800 text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-zinc-700 transition border border-zinc-700">
+                    <i class="fa-brands fa-github"></i> Continue with GitHub
+                </button>
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-zinc-800"></div>
+                    <span class="flex-shrink mx-4 text-zinc-500 text-xs">OR</span>
+                    <div class="flex-grow border-t border-zinc-800"></div>
+                </div>
+                <input type="email" id="auth-email" placeholder="Enter your email" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
+                <button onclick="handleAuth('Email')" class="w-full py-2.5 bg-cyan-600 text-white font-medium rounded-lg hover:bg-cyan-500 transition">Sign In with Email</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container" class="flex h-full hidden">
+        <!-- Sidebar -->
+        <aside class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+            <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
+                <span class="font-bold text-cyan-400 tracking-wider">RDT-AI v2.0</span>
+                <div class="text-xs bg-cyan-950 text-cyan-300 px-2 py-1 rounded-full border border-cyan-800">
+                    <span id="credit-display">75.00</span> Credits
+                </div>
+            </div>
+            
+            <!-- Chat List (Editable by AI and User) -->
+            <div id="chat-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Dynamically populated chats -->
+            </div>
+
+            <!-- Recommended Models Section -->
+            <div class="p-3 border-t border-zinc-800 bg-zinc-950/50">
+                <p class="text-[10px] uppercase font-bold text-zinc-500 mb-2 tracking-wider">Recommended Models</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="selectModel('free/gemini-3.8-flash')" class="text-left text-xs p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 truncate">
+                        <span class="block font-medium text-cyan-300">Gemini 3.8</span>
+                        <span class="text-[10px] text-zinc-500">Fast & precise</span>
+                    </button>
+                    <button onclick="selectModel('free/deepseek-v4-pro-0813')" class="text-left text-xs p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 truncate">
+                        <span class="block font-medium text-purple-300">DeepSeek Pro</span>
+                        <span class="text-[10px] text-zinc-500">Complex logic</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Workspace -->
+        <main class="flex-1 flex flex-col bg-zinc-950">
+            <!-- Top Navbar with Model Selector -->
+            <header class="h-14 border-b border-zinc-800 px-6 flex items-center justify-between bg-zinc-900/50">
+                <div class="flex items-center gap-3">
+                    <input type="text" id="active-chat-title" value="New Roblox Workspace" class="bg-transparent text-sm font-semibold text-zinc-200 focus:outline-none focus:border-b border-cyan-500 px-1 py-0.5" onblur="updateChatTitle(this.value)">
+                </div>
+                <div>
+                    <select id="model-selector" class="bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+                        <option value="free/kimi-k3">kimi-k3</option>
+                        <option value="free/muse-spark-1.3">muse-spark-1.3</option>
+                        <option value="free/deepseek-v4.1-flash">deepseek-v4.1-flash</option>
+                        <option value="free/glm-5.3-flash">glm-5.3-flash</option>
+                        <option value="free/minimax-m3.1-flash">minimax-m3.1-flash</option>
+                        <option value="free/glm-5.3">glm-5.3</option>
+                        <option value="free/gemini-3.8-flash" selected>gemini-3.8-flash</option>
+                        <option value="free/deepseek-v4-pro-0813">deepseek-v4-pro-0813</option>
+                        <option value="free/gpt-6-luna">gpt-6-luna</option>
+                        <option value="free/glm-5.3-flashx">glm-5.3-flashx</option>
+                        <option value="free/mimo-v2.6-pro">mimo-v2.6-pro</option>
+                        <option value="free/jev-1.13">jev-1.13</option>
+                    </select>
+                </div>
+            </header>
+
+            <!-- Message Feed -->
+            <div id="message-feed" class="flex-1 overflow-y-auto p-6 space-y-4">
+                <!-- Thinking System Box Example -->
+                <div class="border border-zinc-800 rounded-xl bg-zinc-900/40 p-3 text-xs text-zinc-400 space-y-1">
+                    <div class="flex items-center gap-2 text-cyan-400 font-medium">
+                        <i class="fa-solid fa-brain animate-pulse"></i> Thinking & File Inspection
+                    </div>
+                    <p class="text-zinc-500">↳ Checking instruction.md...</p>
+                    <p class="text-zinc-500">↳ Inspecting image_examples/roblox_hud_ui.png...</p>
+                    <p class="text-zinc-300 mt-1">Ready to assist with Roblox script & UI generation.</p>
+                </div>
+            </div>
+
+            <!-- Permission Approval Guardrail Prompt (Hidden by default) -->
+            <div id="permission-gate" class="hidden mx-6 mb-2 p-3 bg-amber-950/40 border border-amber-700/50 rounded-xl flex items-center justify-between text-xs">
+                <span class="text-amber-200"><i class="fa-solid fa-triangle-exclamation mr-1"></i> AI is requesting permission to <strong>build 3D mesh / use Chrome</strong>.</span>
+                <div class="space-x-2">
+                    <button onclick="grantPermission(true)" class="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded font-medium">Approve</button>
+                    <button onclick="grantPermission(false)" class="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded">Deny</button>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-zinc-800 bg-zinc-900/30">
+                <div class="max-w-4xl mx-auto flex gap-2">
+                    <input type="text" id="user-input" placeholder="Ask about Roblox Lua scripting, UIs, or web apps..." class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-cyan-500">
+                    <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 rounded-xl font-medium transition flex items-center justify-center">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        async function handleAuth(provider) {
+            const email = document.getElementById('auth-email').value || `${provider.toLowerCase()}@rdtai.local`;
+            const res = await fetch('/api/auth/signin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ provider, email, name: email.split('@')[0] })
+            });
+            const data = await res.json();
+            if(data.success) {
+                currentUser = data.user;
+                document.getElementById('credit-display').innerText = currentUser.credits.toFixed(2);
+                document.getElementById('auth-modal').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadChats();
+            }
+        }
+
+        function selectModel(modelName) {
+            document.getElementById('model-selector').value = modelName;
+        }
+
+        function loadChats() {
+            const list = document.getElementById('chat-list');
+            list.innerHTML = `<div class="p-2 text-xs text-zinc-300 bg-zinc-800 rounded cursor-pointer">Roblox HUD & Sword Script</div>`;
+        }
+
+        function updateChatTitle(newTitle) {
+            // AI or User can update chat titles dynamically
+            console.log("Chat title updated to:", newTitle);
+        }
+
+        function grantPermission(allowed) {
+            document.getElementById('permission-gate').classList.add('hidden');
+            if(allowed) {
+                console.log("Permission granted by user.");
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            if(!input.value.trim()) return;
+            // Handle chat submission & credit streaming calculation
+            input.value = '';
+        }
+    </script>
+</body>
+</html>

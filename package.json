@@ -1,0 +1,15 @@
+{
+  "name": "rdt-ai",
+  "version": "2.0.0",
+  "description": "RDT-AI, made for roblox developers.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "node-fetch": "^2.7.0"
+  }
+}

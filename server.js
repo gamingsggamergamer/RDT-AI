@@ -140,7 +140,7 @@ function publicUser(u) {
     email: u.email,
     name: u.name,
     avatar: u.avatar,
-    credits: round(u.credits, 2),
+    tokens: round(u.credits, 2),
     providers: Object.keys(u.providers || {}),
   };
 }
@@ -399,7 +399,7 @@ app.get('/api/config', (req, res) => {
     models: MODELS,
     recommended: RECOMMENDED,
     defaultModel: DEFAULT_MODEL,
-    creditsPerMinute: CREDITS_PER_MINUTE,
+    tokensPerMinute: CREDITS_PER_MINUTE,
     startingCredits: STARTING_CREDITS,
     providers: {
       google: Boolean(process.env.GOOGLE_CLIENT_ID),
@@ -653,9 +653,9 @@ app.post('/api/chat', requireUser, async (req, res) => {
     const cost = charge(user, ms, model);
 
     if (reason === 'out_of_credits') {
-      send({ type: 'error', code: 'out_of_credits', message: 'Credits ran out while generating.' });
+      send({ type: 'error', code: 'out_of_tokens', message: 'Tokens ran out while generating.' });
     }
-    send({ type: 'done', reason, seconds: round(ms / 1000, 1), cost, credits: round(user.credits, 2) });
+    send({ type: 'done', reason, seconds: round(ms / 1000, 1), cost, tokens: round(user.credits, 2) });
     res.end();
   }
 });

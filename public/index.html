@@ -558,7 +558,7 @@
     function assistantHTML(m) {
       const p = parseReply(m.content);
       const live = m.status === 'streaming';
-      const thinking = [m.reasoning, p.thinking].filter(Boolean).join('\n').trim();
+      const thinking = ''; // Never expose model reasoning; show only observable work steps.
       const secs = ((m.endedAt || Date.now()) - m.startedAt) / 1000;
       const open = m.thinkOpen ?? live;
 
@@ -566,7 +566,7 @@
         <details class="think" data-think ${open ? 'open' : ''}>
           <summary class="flex items-center gap-2 px-3 py-2 text-xs text-zinc-400">
             ${live ? '<span class="spin"></span>' : '<i class="fa-solid fa-check text-emerald-400"></i>'}
-            <span class="font-medium text-zinc-300">Thinking &amp; file inspection</span>
+            <span class="font-medium text-zinc-300">Work progress &amp; file inspection</span>
             <span class="ml-auto font-mono tabular-nums" data-timer>${secs.toFixed(1)}s</span>
             <i class="fa-solid fa-chevron-down chev text-[10px]"></i>
           </summary>
@@ -705,7 +705,14 @@
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: S.model, messages: history }),
+          body: JSON.stringify({
+            model: S.model,
+            messages: history,
+            builtInCatalog: {
+              meshes: BUILT_IN_ASSETS.meshes.map(({ name, file }) => ({ name, file })),
+              scripts: BUILT_IN_ASSETS.scripts.map(({ name, file }) => ({ name, file }))
+            }
+          }),
           signal: S.ctrl.signal,
         });
 
@@ -759,7 +766,7 @@
           if (ev.kind === 'model') S.genStart = Date.now();
           break;
         case 'thinking':
-          m.reasoning += ev.text;
+          // Deliberately ignore private model reasoning; only visible progress steps are shown.
           break;
         case 'token':
           m.content += ev.text;

@@ -111,7 +111,7 @@
       </div>
 
       <h1 id="authHeading" class="text-xl font-semibold text-white">Sign in</h1>
-      <p class="mt-1 text-sm text-zinc-400">New accounts get 75 credits to start.</p>
+      <p class="mt-1 text-sm text-zinc-400">New accounts get 75 tokens to start.</p>
 
       <div id="oauthBlock" class="mt-6 space-y-2">
         <a id="googleBtn" href="/auth/google" class="btn btn-line w-full py-2.5"><i class="fa-brands fa-google"></i> Continue with Google</a>
@@ -161,7 +161,7 @@
         <div id="avatar" class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-ink-700 text-xs font-semibold"></div>
         <div class="min-w-0 flex-1">
           <div id="userName" class="truncate text-sm text-zinc-200"></div>
-          <div class="text-xs text-zinc-500"><span data-credits>0.00</span> credits</div>
+          <div class="text-xs text-zinc-500"><span data-tokens>0.00</span> tokens</div>
         </div>
         <button id="logout" class="btn btn-ghost h-8 w-8 p-0" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket text-xs"></i></button>
       </div>
@@ -179,8 +179,8 @@
             <select id="model" class="h-9 max-w-[150px] appearance-none rounded-lg border border-ink-700 bg-ink-850 pl-3 pr-8 font-mono text-xs text-zinc-200 outline-none focus:border-accent/60 sm:max-w-none"></select>
             <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-500"></i>
           </div>
-          <div id="creditPill" class="hidden h-9 items-center gap-1.5 rounded-lg border border-ink-700 px-2.5 text-xs text-zinc-300 sm:flex" title="0.35 credits per minute of generation">
-            <i class="fa-solid fa-coins text-accent"></i><span data-credits class="tabular-nums">0.00</span>
+          <div id="creditPill" class="hidden h-9 items-center gap-1.5 rounded-lg border border-ink-700 px-2.5 text-xs text-zinc-300 sm:flex" title="1 token per minute of generation">
+            <i class="fa-solid fa-coins text-accent"></i><span data-tokens class="tabular-nums">0.00</span>
           </div>
         </div>
       </header>
@@ -201,7 +201,7 @@
       <div class="composer-pad shrink-0 px-3 pt-2">
         <div class="mx-auto max-w-3xl">
           <div id="noCredits" class="mb-2 hidden rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-            You're out of credits. Generating replies is paused.
+            You're out of tokens. Generating replies is paused.
           </div>
 
           <form id="composer" class="relative flex items-end gap-2 rounded-xl border border-ink-700 bg-ink-900 p-2 focus-within:border-ink-600">
@@ -210,6 +210,8 @@
               <div id="toolsMenu" class="absolute bottom-11 left-0 z-20 hidden w-56 rounded-lg border border-ink-700 bg-ink-850 p-1 shadow-xl">
                 <button type="button" class="menu-item" data-fill="/run "><i class="fa-solid fa-terminal w-4 text-zinc-500"></i> Run command</button>
                 <button type="button" class="menu-item" data-fill="/mesh "><i class="fa-solid fa-cube w-4 text-zinc-500"></i> Build 3D mesh</button>
+                <button type="button" class="menu-item" id="openBuiltInMeshes"><i class="fa-solid fa-cubes w-4 text-zinc-500"></i> Built_in_mesh</button>
+                <button type="button" class="menu-item" id="openBuiltInScripts"><i class="fa-solid fa-code w-4 text-zinc-500"></i> Built_in_scripts</button>
                 <button type="button" class="menu-item" data-fill="/chrome https://"><i class="fa-brands fa-chrome w-4 text-zinc-500"></i> Open in Chrome</button>
               </div>
             </div>
@@ -217,8 +219,7 @@
             <button id="sendBtn" type="submit" class="btn btn-accent h-9 w-9 p-0" title="Send"><i class="fa-solid fa-arrow-up"></i></button>
             <button id="stopBtn" type="button" class="btn btn-line hidden h-9 w-9 p-0" title="Stop"><i class="fa-solid fa-stop text-xs"></i></button>
           </form>
-          <p class="mt-1.5 px-1 text-[11px] text-zinc-500">Replies cost 0.35 credits per minute of generation. Actions always ask before running.</p>
-        </div>
+          </div>
       </div>
     </main>
   </div>
@@ -564,7 +565,7 @@
         <div class="mt-2 flex items-center gap-3 text-[11px] text-zinc-500">
           <span class="font-mono">${esc(m.model)}</span>
           ${m.seconds != null ? `<span>${m.seconds}s</span>` : ''}
-          ${m.cost != null ? `<span>-${Number(m.cost).toFixed(3)} credits</span>` : ''}
+          ${m.cost != null ? `<span>-${Number(m.cost).toFixed(3)} tokens</span>` : ''}
           ${p.text ? '<button data-copy class="ml-auto px-1 hover:text-zinc-300" title="Copy reply"><i class="fa-regular fa-copy"></i></button>' : ''}
         </div>`;
 
@@ -590,12 +591,12 @@
     const nearBottom = () => { const s = scroller(); return s.scrollHeight - s.scrollTop - s.clientHeight < 140; };
     const toBottom = () => { const s = scroller(); s.scrollTop = s.scrollHeight; };
 
-    /* ---------- credits ---------- */
+    /* ---------- tokens ---------- */
 
     function updateCredits(spent = 0) {
       if (!S.user) return;
-      const left = Math.max(0, S.user.credits - spent);
-      document.querySelectorAll('[data-credits]').forEach((n) => { n.textContent = money(left); });
+      const left = Math.max(0, S.user.tokens - spent);
+      document.querySelectorAll('[data-tokens]').forEach((n) => { n.textContent = money(left); });
       $('#creditPill').classList.toggle('low', left < 5);
       $('#noCredits').classList.toggle('hidden', left > 0);
     }
@@ -609,7 +610,7 @@
     }
 
     function outOfCredits() {
-      notice('Out of credits', `Replies are paused. Each minute of generation costs ${S.config.creditsPerMinute} credits, and your balance is ${money(S.user.credits)}.`);
+      notice('Out of tokens', `Replies are paused. Each minute of generation costs ${S.config.tokensPerMinute} tokens, and your balance is ${money(S.user.tokens)}.`);
     }
 
     /* ---------- sending ---------- */
@@ -628,7 +629,7 @@
       if (!text || S.busy || S.pending) return;
 
       const cmd = text.match(/^\/(run|mesh|chrome)\s+([\s\S]+)$/i);
-      if (!cmd && S.user.credits <= 0) return outOfCredits();
+      if (!cmd && S.user.tokens <= 0) return outOfCredits();
 
       input.value = '';
       autosize();
@@ -674,7 +675,7 @@
       const tick = setInterval(() => {
         const t = document.querySelector(`[data-mid="${m.id}"] [data-timer]`);
         if (t) t.textContent = `${((Date.now() - m.startedAt) / 1000).toFixed(1)}s`;
-        if (S.genStart) updateCredits(((Date.now() - S.genStart) / 60000) * S.config.creditsPerMinute);
+        if (S.genStart) updateCredits(((Date.now() - S.genStart) / 60000) * S.config.tokensPerMinute);
       }, 200);
 
       try {
@@ -742,12 +743,12 @@
           break;
         case 'error':
           m.error = ev.message;
-          if (ev.code === 'out_of_credits') S.user.credits = 0;
+          if (ev.code === 'out_of_tokens') S.user.tokens = 0;
           break;
         case 'done':
           m.seconds = ev.seconds;
           m.cost = ev.cost;
-          S.user.credits = ev.credits;
+          S.user.tokens = ev.tokens;
           break;
       }
       scheduleUpdate(m);
@@ -766,7 +767,7 @@
 
       saveChats();
       if (chat.id === S.activeId) updateMessage(m);
-      if (S.user.credits <= 0) updateCredits();
+      if (S.user.tokens <= 0) updateCredits();
       nextPermission();
     }
 
@@ -852,7 +853,7 @@
         saveChats();
         if (chat.id === S.activeId) renderMessages();
 
-        if (S.user.credits > 0 && !S.busy) generate(chat);
+        if (S.user.tokens > 0 && !S.busy) generate(chat);
       }
     }
 
@@ -951,7 +952,7 @@
           });
           S.user = user;
           showApp();
-          if (created) toast(`${S.config.startingCredits} credits added to your account`);
+          if (created) toast(`${S.config.startingCredits} tokens added to your account`);
         } catch (err) {
           $('#authError').textContent = err.message;
         } finally {
@@ -1052,10 +1053,72 @@
       $('#permApprove').addEventListener('click', () => resolvePermission(true));
       $('#permDeny').addEventListener('click', () => resolvePermission(false));
       $('#noticeOk').addEventListener('click', () => hideModal('#notice'));
+      $('#openBuiltInMeshes').addEventListener('click', () => openBuiltIn('meshes'));
+      $('#openBuiltInScripts').addEventListener('click', () => openBuiltIn('scripts'));
+      $('#builtInClose').addEventListener('click', () => { $('#builtInModal').classList.add('hidden'); $('#builtInModal').classList.remove('flex'); });
+      $('#builtInList').addEventListener('click', (e) => {
+        const button = e.target.closest('[data-builtin-index]');
+        if (button) selectBuiltIn(Number(button.dataset.builtinIndex));
+      });
+      $('#builtInDownload').addEventListener('click', downloadBuiltIn);
+      $('#builtInUse').addEventListener('click', () => {
+        $('#prompt').value = `Review and improve this Roblox Luau file named ${$('#builtInFilename').value}. Preserve its purpose, explain placement, and return the complete corrected script:\n\n` + $('#builtInEditor').value;
+        $('#builtInModal').classList.add('hidden'); $('#builtInModal').classList.remove('flex');
+        $('#prompt').focus();
+      });
+      $('#builtInModal').addEventListener('click', (e) => {
+        if (e.target.id === 'builtInModal') { $('#builtInModal').classList.add('hidden'); $('#builtInModal').classList.remove('flex'); }
+      });
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && S.pending) resolvePermission(false);
       });
+    }
+
+
+    const BUILT_IN_ASSETS = {
+      meshes: [
+        { name: 'Studded Cube', file: 'StuddedCube.lua', kind: 'lua', content: `-- RDT-AI built-in mesh: Studded Cube\n-- Run in Roblox Studio Command Bar (Edit mode).\nlocal model = Instance.new("Model")\nmodel.Name = "StuddedCube"\nlocal cube = Instance.new("Part")\ncube.Name = "Body"\ncube.Size = Vector3.new(4, 4, 4)\ncube.Anchored = true\ncube.Material = Enum.Material.SmoothPlastic\ncube.TopSurface = Enum.SurfaceType.Studs\ncube.BottomSurface = Enum.SurfaceType.Inlet\ncube.Parent = model\nmodel.PrimaryPart = cube\nmodel.Parent = workspace\n` },
+        { name: 'Low-poly Sphere', file: 'LowPolySphere.lua', kind: 'lua', content: `-- Editable low-poly sphere starter. Adjust dimensions and segment count.\nlocal radius, segments, rings = 3, 12, 8\nlocal model = Instance.new("Model")\nmodel.Name = "LowPolySphere"\nfor y = 0, rings do\n  local v = math.pi * y / rings\n  for x = 0, segments - 1 do\n    local u = 2 * math.pi * x / segments\n    local p = Instance.new("Part")\n    p.Name = ("Facet_%d_%d"):format(y, x)\n    p.Anchored = true\n    p.Size = Vector3.new(0.8, 0.8, 0.8)\n    p.Shape = Enum.PartType.Block\n    p.Position = Vector3.new(radius * math.sin(v) * math.cos(u), radius * math.cos(v), radius * math.sin(v) * math.sin(u))\n    p.Parent = model\n  end\nend\nmodel.Parent = workspace\n` },
+        { name: 'Scorpion Starter', file: 'ScorpionStarter.lua', kind: 'lua', content: `-- Simple studded scorpion blockout for Roblox Studio Command Bar.\nlocal model = Instance.new("Model"); model.Name = "StuddedScorpion"\nlocal function part(name, size, pos, color)\n  local p = Instance.new("Part"); p.Name = name; p.Size = size; p.Position = pos\n  p.Anchored = true; p.Color = color or Color3.fromRGB(45, 45, 50)\n  p.TopSurface = Enum.SurfaceType.Studs; p.BottomSurface = Enum.SurfaceType.Inlet; p.Parent = model; return p\nend\npart("Body", Vector3.new(2.5, 1, 3), Vector3.new(0, 2, 0))\npart("Head", Vector3.new(1.5, 0.8, 1.2), Vector3.new(0, 2, -2), Color3.fromRGB(110, 60, 35))\nfor i = 1, 4 do\n  for side = -1, 1, 2 do part("Leg"..i.."_"..side, Vector3.new(0.35, 0.35, 1.5), Vector3.new(side * (1.2 + i*0.12), 1.5, -1.2 + i*0.75)) end\nend\nfor i = 1, 4 do part("TailSegment"..i, Vector3.new(0.65, 0.65, 0.8), Vector3.new(0, 2.5 + i*0.35, 1.4 + i*0.55), Color3.fromRGB(110, 60, 35)) end\nmodel.Parent = workspace\n` }
+      ],
+      scripts: [
+        { name: 'Player Leaderstats', file: 'Leaderstats.lua', kind: 'lua', content: `-- Place in ServerScriptService.\ngame:GetService("Players").PlayerAdded:Connect(function(player)\n  local leaderstats = Instance.new("Folder")\n  leaderstats.Name = "leaderstats"\n  leaderstats.Parent = player\n  local coins = Instance.new("IntValue")\n  coins.Name = "Coins"\n  coins.Value = 0\n  coins.Parent = leaderstats\nend)\n` },
+        { name: 'Safe Part Touch', file: 'SafePartTouch.lua', kind: 'lua', content: `-- Place this Script inside a BasePart.\nlocal part = script.Parent\nlocal cooldown = {}\npart.Touched:Connect(function(hit)\n  local character = hit:FindFirstAncestorOfClass("Model")\n  local player = character and game:GetService("Players"):GetPlayerFromCharacter(character)\n  if not player or cooldown[player] then return end\n  cooldown[player] = true\n  print(player.Name .. " touched " .. part:GetFullName())\n  task.delay(1, function() cooldown[player] = nil end)\nend)\n` },
+        { name: 'Server Remote Template', file: 'RemoteTemplate.lua', kind: 'lua', content: `-- Server-side RemoteEvent validation template.\n-- Create ReplicatedStorage.RequestAction (RemoteEvent) before using.\nlocal event = game:GetService("ReplicatedStorage"):WaitForChild("RequestAction")\nlocal lastRequest = {}\nevent.OnServerEvent:Connect(function(player, action)\n  if typeof(action) ~= "string" or #action > 32 then return end\n  local now = os.clock()\n  if lastRequest[player] and now - lastRequest[player] < 0.25 then return end\n  lastRequest[player] = now\n  if action == "Ping" then\n    event:FireClient(player, "Pong")\n  end\nend)\ngame:GetService("Players").PlayerRemoving:Connect(function(player) lastRequest[player] = nil end)\n` }
+      ]
+    };
+    let builtInCategory = 'meshes';
+    let builtInSelected = null;
+    function openBuiltIn(category) {
+      builtInCategory = category;
+      builtInSelected = BUILT_IN_ASSETS[category][0];
+      $('#builtInTitle').textContent = category === 'meshes' ? 'Built_in_mesh' : 'Built_in_scripts';
+      $('#builtInHint').textContent = category === 'meshes'
+        ? 'Starter mesh/model scripts for Roblox Studio. Edit and download the Lua file.'
+        : 'Reusable Luau systems. Review, edit, and download the Lua file.';
+      $('#builtInList').innerHTML = BUILT_IN_ASSETS[category].map((item, i) =>
+        `<button type="button" class="btn ${i === 0 ? 'btn-accent' : 'btn-line'} w-full justify-start text-left" data-builtin-index="${i}">${item.name}</button>`).join('');
+      selectBuiltIn(0);
+      $('#builtInModal').classList.remove('hidden');
+      $('#builtInModal').classList.add('flex');
+      $('#toolsMenu').classList.add('hidden');
+    }
+    function selectBuiltIn(index) {
+      builtInSelected = BUILT_IN_ASSETS[builtInCategory][index];
+      $('#builtInList').querySelectorAll('[data-builtin-index]').forEach((b, i) => {
+        b.classList.toggle('btn-accent', i === index);
+        b.classList.toggle('btn-line', i !== index);
+      });
+      $('#builtInFilename').value = builtInSelected.file;
+      $('#builtInEditor').value = builtInSelected.content;
+    }
+    function downloadBuiltIn() {
+      const filename = ($('#builtInFilename').value.trim() || builtInSelected.file).replace(/[^\w.-]/g, '_');
+      const blob = new Blob([$('#builtInEditor').value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     /* ---------- boot ---------- */
@@ -1078,7 +1141,7 @@
         const { user } = await api('/api/me');
         S.user = user;
         showApp();
-        if (welcome) toast(`${S.config.startingCredits} credits added to your account`);
+        if (welcome) toast(`${S.config.startingCredits} tokens added to your account`);
       } catch {
         showAuth(authError);
       }

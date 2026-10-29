@@ -598,4 +598,141 @@ app.post('/api/chat', requireUser, async (req, res) => {
     kind: 'file',
     label: 'Read instruction.md',
     detail: instructions ? formatBytes(Buffer.byteLength(instructions)) : 'not found',
+  });
+
+  const examples = scanExamples();
+  send({
+    type: 'step',
+    kind: 'folder',
+    label: 'Listed image_examples/',
+    detail: `${examples.length} image${examples.length === 1 ? '' : 's'}`,
+  });
+  for (const ex of examples.slice(0, MAX_EXAMPLES)) {
+    send({
+      type: 'step',
+      kind: 'image',
+      label: `image_examples/${ex.file}`,
+      detail: ex.note ? 'has notes' : formatBytes(ex.size),
+      src: `/image_examples/${encodeURIComponent(ex.file)}`,
+    });
   }
+
+  const messages = [{ role: 'system', content: buildSystemPrompt(instructions, examples) }, ...history];
+  if (ATTACH_IMAGES && examples.length) attachImages(messages, examples);
+
+  send({ type: 'step', kind: 'model', label: `Sent to ${model}`, detail: `${history.length} messages` });
+
+  const started = Date.now();
+  let reason = 'done';
+
+  const meter = setInterval(() => {
+    const spent = ((Date.now() - started) / 60000) * CREDITS_PER_MINUTE;
+    if (spent >= user.credits) {
+      reason = 'out_of_credits';
+      controller.abort();
+    }
+  }, 1000);
+
+  try {
+    if (AI_BASE_URL) await streamUpstream(model, messages, controller.signal, send);
+    else await streamDemo(controller.signal, send);
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      reason = 'error';
+      console.error('[chat]', err.message);
+      send({ type: 'error', message: err.message });
+    } else if (reason === 'done') {
+      reason = 'stopped';
+    }
+  } finally {
+    clearInterval(meter);
+    activeStreams.delete(user.id);
+    finished = true;
+
+    const ms = Date.now() - started;
+    const cost = charge(user, ms, model);
+
+    if (reason === 'out_of_credits') {
+      send({ type: 'error', code: 'out_of_credits', message: 'Credits ran out while generating.' });
+    }
+    send({ type: 'done', reason, seconds: round(ms / 1000, 1), cost, credits: round(user.credits, 2) });
+    res.end();
+  }
+});
+
+/* ---------- approved actions ---------- */
+
+function runShell(command) {
+  return new Promise((resolve) => {
+    if (!SHELL_ENABLED) {
+      return resolve({ ok: false, status: 'disabled', output: 'Shell commands are turned off on this server (ENABLE_SHELL is not true).' });
+    }
+
+    const args = (command.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((a) => a.replace(/^["']|["']$/g, ''));
+    const bin = args.shift();
+
+    if (!bin || !SHELL_ALLOW.includes(bin)) {
+      return resolve({ ok: false, status: 'blocked', output: `"${bin || ''}" is not in SHELL_ALLOW (${SHELL_ALLOW.join(', ')}).` });
+    }
+    if (args.some((a) => a.includes('..') || path.isAbsolute(a))) {
+      return resolve({ ok: false, status: 'blocked', output: 'Paths outside the workspace folder are not allowed.' });
+    }
+
+    fs.mkdirSync(WORKSPACE_DIR, { recursive: true });
+    execFile(bin, args, {
+      cwd: WORKSPACE_DIR,
+      timeout: 20000,
+      maxBuffer: 1024 * 1024,
+      env: { PATH: process.env.PATH },
+    }, (err, stdout, stderr) => {
+      const output = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim().slice(0, 8000);
+      resolve({
+        ok: !err,
+        status: err ? 'failed' : 'ran',
+        output: output || (err ? err.message : '(no output)'),
+      });
+    });
+  });
+}
+
+function safeUrl(value) {
+  try {
+    const url = new URL(value.includes('://') ? value : `https://${value}`);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+app.post('/api/actions', requireUser, async (req, res) => {
+  const { type, approved } = req.body;
+  const payload = String(req.body.payload || '').slice(0, 2000);
+
+  if (!['shell', 'mesh', 'chrome'].includes(type)) return res.status(400).json({ error: 'Unknown action' });
+
+  req.user.actions = [...(req.user.actions || []).slice(-99), { at: Date.now(), type, payload, approved: Boolean(approved) }];
+  db.put(req.user);
+
+  if (!approved) return res.json({ ok: true, status: 'denied' });
+
+  if (type === 'shell') return res.json(await runShell(payload));
+
+  if (type === 'chrome') {
+    const url = safeUrl(payload);
+    return url
+      ? res.json({ ok: true, status: 'approved', url })
+      : res.json({ ok: false, status: 'blocked', output: 'Not a valid http(s) address.' });
+  }
+
+  res.json({ ok: true, status: 'approved' });
+});
+
+/* ---------- fallthrough ---------- */
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+app.listen(PORT, () => {
+  console.log(`RDT-AI on ${PUBLIC_URL}`);
+  if (!AI_BASE_URL) console.log('AI_BASE_URL not set, replies will be placeholders.');
+});

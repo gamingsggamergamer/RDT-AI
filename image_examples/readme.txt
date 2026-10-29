@@ -1,1 +1,1 @@
-image examples are currently unavailable, will be available soon!
+Built in assets are unavailable, please create the images by yourself.

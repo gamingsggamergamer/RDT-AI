@@ -448,9 +448,15 @@ function formatBytes(n) {
   return `${(n / 1048576).toFixed(1)} MB`;
 }
 
-function buildSystemPrompt(instructions, examples) {
+function buildSystemPrompt(instructions, examples, builtInCatalog = {}) {
   let out = instructions || 'You are a Roblox development assistant.';
-  out += '\n\n---\n\n## image_examples/ on this server\n\n';
+  out += '\n\n---\n\n## Built-in library available in the website\n\n';
+  const meshItems = Array.isArray(builtInCatalog.meshes) ? builtInCatalog.meshes : [];
+  const scriptItems = Array.isArray(builtInCatalog.scripts) ? builtInCatalog.scripts : [];
+  out += 'Before proposing a new starter, check this catalog for reusable built-in items. If a matching item exists, name it and explain how to adapt it; do not claim you opened or edited its source unless the user supplied the source content.\n';
+  out += `Built_in_mesh: ${meshItems.map((x) => `${String(x.name || '').slice(0, 80)} (${String(x.file || '').slice(0, 100)})`).join(', ') || 'catalog unavailable'}\n`;
+  out += `Built_in_scripts: ${scriptItems.map((x) => `${String(x.name || '').slice(0, 80)} (${String(x.file || '').slice(0, 100)})`).join(', ') || 'catalog unavailable'}\n`;
+  out += '\n---\n\n## image_examples/ on this server\n\n';
   if (!examples.length) {
     out += 'The folder is empty right now.\n';
   } else {
@@ -533,8 +539,7 @@ async function streamUpstream(model, messages, signal, send) {
         continue;
       }
       const delta = json.choices?.[0]?.delta || {};
-      const reasoning = delta.reasoning_content || delta.reasoning;
-      if (reasoning) send({ type: 'thinking', text: reasoning });
+      // Provider reasoning fields are intentionally not forwarded to the browser.
       if (delta.content) send({ type: 'token', text: delta.content });
     }
   }
@@ -569,6 +574,11 @@ app.post('/api/chat', requireUser, async (req, res) => {
   const user = req.user;
   const model = MODELS.includes(req.body.model) ? req.body.model : DEFAULT_MODEL;
   const history = sanitizeMessages(req.body.messages);
+  const rawCatalog = req.body.builtInCatalog && typeof req.body.builtInCatalog === 'object' ? req.body.builtInCatalog : {};
+  const builtInCatalog = {
+    meshes: Array.isArray(rawCatalog.meshes) ? rawCatalog.meshes.slice(0, 30).filter((x) => x && typeof x === 'object') : [],
+    scripts: Array.isArray(rawCatalog.scripts) ? rawCatalog.scripts.slice(0, 30).filter((x) => x && typeof x === 'object') : [],
+  };
 
   if (!history.length) return res.status(400).json({ error: 'Nothing to send' });
   if (user.credits <= 0) return res.status(402).json({ error: 'You are out of credits.' });
@@ -593,6 +603,8 @@ app.post('/api/chat', requireUser, async (req, res) => {
   activeStreams.add(user.id);
 
   const instructions = readInstructions();
+  const builtInCount = builtInCatalog.meshes.length + builtInCatalog.scripts.length;
+  send({ type: 'step', kind: 'folder', label: 'Checked Built_in_mesh and Built_in_scripts', detail: builtInCount ? `${builtInCatalog.meshes.length} meshes · ${builtInCatalog.scripts.length} scripts` : 'catalog unavailable' });
   send({
     type: 'step',
     kind: 'file',
@@ -617,7 +629,7 @@ app.post('/api/chat', requireUser, async (req, res) => {
     });
   }
 
-  const messages = [{ role: 'system', content: buildSystemPrompt(instructions, examples) }, ...history];
+  const messages = [{ role: 'system', content: buildSystemPrompt(instructions, examples, builtInCatalog) }, ...history];
   if (ATTACH_IMAGES && examples.length) attachImages(messages, examples);
 
   send({ type: 'step', kind: 'model', label: `Sent to ${model}`, detail: `${history.length} messages` });
